@@ -147,7 +147,7 @@ async function ghPutFile(repo, token, { path, content, message, branch, sha }) {
 async function ghGetFile(repo, token, { path, branch }) {
     const url = `/repos/${repo}/contents/${encodeURIComponent(path)}`
         + `?ref=${encodeURIComponent(branch)}&_=${Date.now()}`;
-    return gh(url, token, { headers: { 'Cache-Control': 'no-cache' } });
+    return gh(url, token, { cache: 'no-store' });
 }
 
 function isStaleShaError(err) {
