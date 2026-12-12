@@ -133,8 +133,8 @@ header.hol h1, header.hol .subtitle { position: relative; z-index: 2; text-shado
 .hol-fl, .hol-bl { transform-box: fill-box; }
 .hol-fl { transform-origin: 12% 0; animation: hol-front .65s ease-in-out var(--delay) infinite alternate; }
 .hol-bl { transform-origin: 92% 0; animation: hol-back .65s ease-in-out var(--delay) infinite alternate; }
-@keyframes hol-front { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
-@keyframes hol-back { from { transform: rotate(14deg); } to { transform: rotate(-14deg); } }
+@keyframes hol-front { from { transform: rotate(-11deg); } to { transform: rotate(10deg); } }
+@keyframes hol-back { from { transform: rotate(10deg); } to { transform: rotate(-10deg); } }
 .hol-spark { animation: hol-star 1.1s ease-in-out var(--delay) infinite alternate; transform-box: fill-box; transform-origin: center; }
 
 /* --- Lunar New Year lanterns --- */
@@ -299,20 +299,56 @@ header.hol h1, header.hol .subtitle { position: relative; z-index: 2; text-shado
 
     function deerSVG(x, y, delay, shade, lead) {
         // a leaping cartoon reindeer facing right, about 70 x 50
-        const leg = (d, w) => `<path d="${d}" stroke="#7d4a1f" stroke-width="${w + 1.2}"/><path d="${d}" stroke="url(#holDeerLeg)" stroke-width="${w}"/>`;
-        const hoof = (cx, cy, r) => `<ellipse cx="${cx}" cy="${cy}" rx="${r * 1.2}" ry="${r}" fill="#3b2412"/>`;
+        // legs are filled, tapered shapes: thigh, joint, slim cannon bone, then a
+        // cloven hoof with a tuft of pale fur above it
+        const leg = (pts, far) => {
+            const n = pts.length, L = [], R = [];
+            for (let i = 0; i < n; i++) {
+                const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+                let tx = b[0] - a[0], ty = b[1] - a[1];
+                const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+                const h = pts[i][2] / 2;
+                L.push([pts[i][0] - ty * h, pts[i][1] + tx * h]);
+                R.push([pts[i][0] + ty * h, pts[i][1] - tx * h]);
+            }
+            const f = v => v.toFixed(2);
+            const smooth = P => {   // Catmull-Rom through P, as cubic Béziers
+                let d = '';
+                for (let i = 0; i < P.length - 1; i++) {
+                    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+                    d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)},${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)},${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])},${f(p2[1])}`;
+                }
+                return d;
+            };
+            const e = pts[n - 1], q = pts[n - 2];
+            let ex = e[0] - q[0], ey = e[1] - q[1];
+            const el = Math.hypot(ex, ey); ex /= el; ey /= el;
+            const tip = [e[0] + ex * e[2] * .6, e[1] + ey * e[2] * .6];
+            const d = `M${f(L[0][0])},${f(L[0][1])}${smooth(L)} Q${f(tip[0])},${f(tip[1])} ${f(R[n - 1][0])},${f(R[n - 1][1])}${smooth(R.slice().reverse())} Z`;
+            const ang = (Math.atan2(ey, ex) * 180 / Math.PI).toFixed(1);
+            // a soft crease at the hock or knee
+            const j = pts[2], jw = j[2] * .62;
+            return `<path d="${d}" fill="url(#${far ? 'holDeerLegFar' : 'holDeerLeg'})" stroke="#7d4a1f" stroke-width=".7" stroke-linejoin="round"/>
+    <path d="M${f(j[0] - jw)},${f(j[1] - jw * .3)} Q${f(j[0])},${f(j[1] + jw * .5)} ${f(j[0] + jw)},${f(j[1] - jw * .3)}" fill="none" stroke="#7d4a1f" stroke-width=".45" opacity=".55" stroke-linecap="round"/>
+    <g transform="translate(${f(e[0])} ${f(e[1])}) rotate(${ang})">
+      <path d="M-2.8,-1.55 C-1.7,-2.9 -.4,-2.3 .1,-1.35 L.1,1.35 C-.4,2.3 -1.7,2.9 -2.8,1.55 C-2.2,.6 -2.2,-.6 -2.8,-1.55 Z" fill="${far ? '#ead2a8' : '#fff1d6'}"/>
+      <path d="M-.3,-1.55 C1.3,-1.95 2.9,-1.75 3.5,-.6 C3.9,.4 3.3,1.6 1.9,1.85 L-.3,1.65 Z" fill="#3b2412"/>
+      <path d="M.7,.1 L3.4,.1" stroke="#7a5638" stroke-width=".4" stroke-linecap="round"/>
+      <path d="M.3,-1.05 C1.3,-1.4 2.3,-1.3 2.9,-.8" stroke="#8a6a4a" stroke-width=".35" fill="none" stroke-linecap="round"/>
+    </g>`;
+        };
         const nose = lead
             ? `<circle cx="68.3" cy="9.5" r="4.6" fill="url(#holNoseGlow)"/><circle cx="68.3" cy="9.5" r="1.9" fill="#ff3b4a"/><circle cx="67.8" cy="8.9" r=".6" fill="#fff" opacity=".85"/>`
             : `<ellipse cx="68.2" cy="9.4" rx="1.7" ry="1.4" fill="#3b2412"/><circle cx="67.7" cy="8.9" r=".45" fill="#fff" opacity=".6"/>`;
         return `
 <g transform="translate(${x} ${y})"><g class="hol-deer" style="--delay:${delay}s" opacity="${shade}">
-  <g class="hol-bl" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    ${leg('M21,29 L13.4,33.6 L5.4,34.4', 2.9)}${leg('M23.4,30.6 L16.4,36.4 L8.6,37.8', 2.9)}
-    ${hoof(4.4, 34.5, 1.25)}${hoof(7.6, 37.9, 1.25)}
+  <g class="hol-bl">
+    ${leg([[25, 28, 8], [21.4, 33, 5.8], [17.4, 36.4, 3.3], [12.6, 38.2, 2.4], [8.4, 39.3, 2.1]], true)}
+    ${leg([[22, 26, 8.6], [18.4, 30.8, 6.4], [14, 33.8, 3.6], [9, 35, 2.5], [4.8, 35.7, 2.2]], false)}
   </g>
-  <g class="hol-fl" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    ${leg('M44.6,29.6 L51.6,35.4 L59,36', 2.7)}${leg('M42.6,31 L48.6,37.4 L54.8,39.8', 2.7)}
-    ${hoof(60, 36.1, 1.2)}${hoof(55.8, 40.1, 1.2)}
+  <g class="hol-fl">
+    ${leg([[42, 27, 7], [44.6, 32.4, 4.4], [50.2, 35.6, 3], [55.4, 36.6, 2.3], [59.2, 36.4, 2.1]], true)}
+    ${leg([[44.8, 26, 7.4], [46.4, 31.6, 4.6], [51, 34.4, 3.1], [49.2, 38.2, 2.4], [46.4, 40, 2.1]], false)}
   </g>
   <!-- tail -->
   <path fill="#fff7e6" stroke="#b98448" stroke-width=".6" d="M15.4,23.4 C13,20.8 10.4,20 8.2,20.6 C9.6,22.8 12,24.2 14.8,25 Z"/>
@@ -379,7 +415,10 @@ header.hol h1, header.hol .subtitle { position: relative; z-index: 2; text-shado
       <stop offset="0" stop-color="#e9b877"/><stop offset=".55" stop-color="#d4955a"/><stop offset="1" stop-color="#b07440"/>
     </linearGradient>
     <linearGradient id="holDeerLeg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#d9a066"/><stop offset="1" stop-color="#b9783f"/>
+      <stop offset="0" stop-color="#dfa86e"/><stop offset="1" stop-color="#b9783f"/>
+    </linearGradient>
+    <linearGradient id="holDeerLegFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bb8048"/><stop offset="1" stop-color="#93592a"/>
     </linearGradient>
     <radialGradient id="holNoseGlow">
       <stop offset="0" stop-color="#ff6b6b" stop-opacity=".9"/><stop offset="1" stop-color="#ff3b4a" stop-opacity="0"/>
