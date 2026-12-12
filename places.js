@@ -22,5 +22,6 @@ window.PLACES = [
   {"name":"Hawaii, USA","description":"Man, chill, sand, island","images":["4B2CF592-82A3-4E4F-A063-4DFB482A2696_1_105_c.jpeg"],"coordinates":[-157.8583,21.3069],"date":"2025-01-19","country":"United States","cc":"US"},
   {"name":"Marseille, France","description":"Sea","images":["IMG_2843.jpeg"],"coordinates":[5.3698,43.2965],"date":"2025-11-28","country":"France","cc":"FR"},
   {"name":"Rome, Italy","description":"Fallen Empire","images":["IMG_3129.jpeg"],"coordinates":[12.4964,41.9028],"date":"2025-12-05","country":"Italy","cc":"IT"},
-  {"name":"Rhode Island","description":"Sea, Cliff, Sunset","images":["IMG_4518.jpeg"],"coordinates":[-71.2977,41.4728],"date":"2026-06-20","country":"United States","cc":"US"}
+  {"name":"Rhode Island","description":"Sea, Cliff, Sunset","images":["IMG_4518.jpeg"],"coordinates":[-71.2977,41.4728],"date":"2026-06-20","country":"United States","cc":"US"},
+  {"name":"Spain","description":"Barcelona, Valencia, Granada, Sevilla, Longda, Madrid","images":["IMG_6323.jpeg"],"coordinates":[-5.1652,36.7372],"date":"2026-12-01","country":"Spain","cc":"ES"}
 ];
