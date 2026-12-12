@@ -838,6 +838,12 @@
                 cooperativeGestures: window.matchMedia('(pointer: coarse)').matches
             });
             window._map = map;
+            // Zooming out stops once the whole world just fills the map's width
+            // (a Mercator world is 512 px wide at zoom 0), so the map never
+            // shrinks to a small globe repeated across the box.
+            const fitWorld = () => map.setMinZoom(Math.max(0, Math.log2(map.getContainer().clientWidth / 512)));
+            fitWorld();
+            map.on('resize', fitWorld);
             // swap the poster for the live map once it has drawn the opening view
             // (tiles and labels); the fallback covers a slow or failed tile load
             const reveal = () => {
