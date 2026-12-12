@@ -18,13 +18,13 @@ An interactive world map of the places I've been — photo markers, a flight-pat
 - 🖼️ **Albums & lightbox** — places can have multiple photos, shown as a carousel in the popup; click any popup photo for a fullscreen viewer with keyboard/swipe navigation
 - 📖 **Journal** — destinations can carry a long-form story, readable from the popup's "Read the journal" link or collected on [journal.html](https://fanyiyang.github.io/travel-map/journal.html), a magazine-style reader with cover images, a table of contents, and drop caps
 - 🌙 **Dark mode** — follows the system theme, including a dark map style
-- 🖱️ **Direct zoom** — on desktop the scroll wheel zooms the map straight away; on phones one finger scrolls the page and two fingers move the map, plus small-screen layout tweaks
+- 🖱️ **Direct zoom** — on desktop the scroll wheel zooms the map straight away; on phones one finger scrolls the page and two fingers move the map, plus small-screen layout tweaks. Zooming out stops once the whole world fills the map box, so it never shrinks to a tiny repeated globe
 - 🌍 **Visited countries** — every country you've been to gets a warm coral wash, drawn under the map's labels and fading out as you zoom in
 - 📊 **Stats bar** — destinations · countries · since first trip, computed from the data
 - ⌨️ **Keyboard & screen-reader friendly** — cards are real buttons with focus rings, and animations respect `prefers-reduced-motion`
 - ⚡ **Fast** — the map style is fetched in parallel with the Mapbox library, markers and cards load small copies of the photos (~1 MB instead of 4.5 MB), there are no geocoding calls at load, and the photo grid renders even if the map CDN is down
 - 🖼️ **No blank map on open** — the map box shows a pre-rendered, label-free picture of the opening view (`map-poster-light.jpg` / `map-poster-dark.jpg`, ~16–25 KB) under a liquid-glass pane with a “Loading map” pill from the first paint; the live map fades in and comes into focus once it has drawn
-- 🎄 **Holiday decorations** — the header dresses itself up by date: string lights, snow and a flying reindeer sleigh for Christmas (Dec 1–26), fireworks and a golden dragon for New Year (Dec 27–Jan 7), and red lanterns with the dragon for Lunar New Year (two days before through the Lantern Festival). Preview any time with `?holiday=christmas`, `?holiday=newyear` or `?holiday=lunar`; `?holiday=off` hides them
+- 🎄 **Holiday decorations** — the header dresses itself up by date: string lights, snow and a flying reindeer sleigh for Christmas (Dec 1–26), fireworks and a golden dragon for New Year (Dec 27–Jan 7), and red lanterns with the dragon for Lunar New Year (two days before through the Lantern Festival). Preview any time with `?holiday=christmas`, `?holiday=newyear` or `?holiday=lunar`; `?holiday=off` hides them, and adding `&still` shows the still version used for reduced motion. Dates follow the visitor's own calendar
 - 🎞️ **Smooth on high-refresh screens** — the plane is drawn on its own overlay every display frame (60/120/144 Hz) without repainting the map underneath
 
 ### Updating from the browser — no code editing
