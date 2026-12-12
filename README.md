@@ -24,6 +24,7 @@ An interactive world map of the places I've been — photo markers, a flight-pat
 - ⌨️ **Keyboard & screen-reader friendly** — cards are real buttons with focus rings, and animations respect `prefers-reduced-motion`
 - ⚡ **Fast** — the map style is fetched in parallel with the Mapbox library, markers and cards load small copies of the photos (~1 MB instead of 4.5 MB), there are no geocoding calls at load, and the photo grid renders even if the map CDN is down
 - 🖼️ **No blank map on open** — the map box shows a pre-rendered, label-free picture of the opening view (`map-poster-light.jpg` / `map-poster-dark.jpg`, ~16–25 KB) under a liquid-glass pane with a “Loading map” pill from the first paint; the live map fades in and comes into focus once it has drawn
+- 🎄 **Holiday decorations** — the header dresses itself up by date: string lights, snow and a flying reindeer sleigh for Christmas (Dec 1–26), fireworks and a golden dragon for New Year (Dec 27–Jan 7), and red lanterns with the dragon for Lunar New Year (two days before through the Lantern Festival). Preview any time with `?holiday=christmas`, `?holiday=newyear` or `?holiday=lunar`; `?holiday=off` hides them
 - 🎞️ **Smooth on high-refresh screens** — the plane is drawn on its own overlay every display frame (60/120/144 Hz) without repainting the map underneath
 
 ### Updating from the browser — no code editing
@@ -40,6 +41,7 @@ An interactive world map of the places I've been — photo markers, a flight-pat
 | `add.html` | Browser-based "new destination" publisher |
 | `manage.html` | Browser-based editor for existing destinations |
 | `journal.html` | Long-form journal entries |
+| `holiday.js` | Seasonal header decorations (Christmas, New Year, Lunar New Year), chosen by date |
 | `shared.js` | Helpers shared by the two publishing pages (file format, GitHub API, image compression) |
 | `*.jpg / *.jpeg` | The photos (≤1600 px, recompressed), shown full size in the lightbox |
 | `map-poster-*.jpg` | Pre-rendered opening view shown while the live map loads (regenerate if the opening camera or map style changes) |
