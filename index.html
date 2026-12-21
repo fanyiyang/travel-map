@@ -7,7 +7,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="My Travel Adventures">
     <meta property="og:description" content="An interactive map of my travel adventures — photo markers, a timeline, and the route through every stop.">
-    <meta property="og:image" content="https://fanyiyang.github.io/travel-map/screenshot.png?v=2">
+    <meta property="og:image" content="https://fanyiyang.github.io/travel-map/screenshot.png?v=3">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:url" content="https://fanyiyang.github.io/travel-map/">
@@ -25,7 +25,9 @@
     <link rel="preload" as="fetch" crossorigin href="https://api.mapbox.com/styles/v1/mapbox/streets-v11?access_token=pk.eyJ1IjoiZmFueWl5YW5nMjMzIiwiYSI6ImNseG56dHp1dTA5cmQyanB4MDlyNXB5YjAifQ.dXU4lx12g2LDUhENBR_UGA" media="(prefers-color-scheme: light)">
     <link rel="preload" as="fetch" crossorigin href="https://api.mapbox.com/styles/v1/mapbox/navigation-night-v1?access_token=pk.eyJ1IjoiZmFueWl5YW5nMjMzIiwiYSI6ImNseG56dHp1dTA5cmQyanB4MDlyNXB5YjAifQ.dXU4lx12g2LDUhENBR_UGA" media="(prefers-color-scheme: dark)">
     <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
-    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <!-- fetched early, but run at the end of the page: as a blocking script here
+         it kept the whole page blank until all of it had arrived -->
+    <link rel="preload" as="script" href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- title font loads without holding up the first paint of the page -->
@@ -81,6 +83,7 @@
         }
         .subtitle::before { content: '✈'; margin-right: 0.9em; letter-spacing: 0; }
         .subtitle .stat { white-space: nowrap; }
+        .subtitle .sep.at-break { visibility: hidden; }
         /* Poster: the opening view (centre 0°, 25°N, zoom 1.5), pre-rendered.
            At zoom 1.5 the world is 1448px wide, and the image is cropped so its
            centre is the map's centre, so "center" lines it up with the live
@@ -89,6 +92,8 @@
         #map {
             background: #75cff0;
             --poster: url(map-poster-light.jpg);
+            position: relative;   /* clip the poster even if Mapbox's CSS never arrives */
+            overflow: hidden;
         }
         /* The poster, blurred. It overhangs the box by 60px on every side so
            the blur has real image to sample at the edges (the map clips it to
@@ -361,6 +366,7 @@
             pointer-events: none;
         }
         .mapboxgl-popup {
+            z-index: 3;                 /* above the logo in the corner of the map */
             max-width: 250px;
         }
         .mapboxgl-popup-content {
@@ -422,6 +428,8 @@
             text-decoration: none;
         }
 
+        #visitors { display: block; margin-top: 0.8rem; font-size: 0.82rem; }
+        #visitors[hidden] { display: none; }
         footer a {
             position: relative;
             padding-bottom: 2px;
@@ -519,9 +527,13 @@
         .popup-share:focus { outline: none; }
         .popup-share:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .popup-journal {
-            display: inline-block;
-            margin-top: 0.45rem;
+            display: block;
+            margin-top: 0.55rem;
+            padding: 0;
+            border: 0;
+            background: none;
             color: var(--accent);
+            font: inherit;
             font-size: 0.85rem;
             cursor: pointer;
             text-decoration: underline;
@@ -635,9 +647,10 @@
             .mapboxgl-popup-close-button { color: var(--ink); }
         }
     </style>
-    <!-- seasonal header decorations (reindeer at Christmas, a dragon at New Year
-         and Lunar New Year); preview with ?holiday=christmas|newyear|lunar -->
-    <script src="holiday.js" defer></script>
+    <!-- Seasonal header decorations, chosen by date (preview with
+         ?holiday=christmas|newyear|lunar). In <head> so the season's sky is
+         there from the first paint; the scene itself is built after parsing. -->
+    <script src="holiday.js"></script>
 </head>
 <body>
     <header>
@@ -664,7 +677,7 @@
         <div class="filter-bar" id="filterBar"></div>
         <div class="place-grid" id="placeGrid"></div>
     </div>
-    <footer>Click a marker or a card to explore each destination. · <a href="journal.html">Journal</a> · <a href="add.html">Add a destination</a> · <a href="manage.html">Manage</a></footer>
+    <footer>Click a marker or a card to explore each destination. · <a href="journal.html">Journal</a> · <a href="add.html">Add a destination</a> · <a href="manage.html">Manage</a><span id="visitors" hidden></span></footer>
 
     <div id="lightbox" hidden>
         <button class="lb-close" aria-label="Close">×</button>
@@ -682,7 +695,9 @@
         </div>
     </div>
 
+    <script src="slugs.js"></script>
     <script src="places.js"></script>
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
     <script>
         // --- Great-circle maths (replaces Turf.js: 590 KB, render-blocking,
         // for these two functions). Verified point-for-point against Turf.
@@ -748,12 +763,10 @@
             img.src = 'cards/' + file;
         }
 
-        // Each place gets a shareable address: index.html#rome-italy.
-        // journal.html builds its links with the same rule.
-        const slugify = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        places.forEach(p => { p.slug = slugify(p.name); });
+        // Each place gets a shareable address: index.html#rome-italy (slugs.js).
+        placeSlugs(normalized).forEach((slug, i) => { normalized[i].slug = slug; });
         const indexFromHash = () => {
-            const h = decodeURIComponent(location.hash.slice(1));
+            const h = slugFromHash();
             return h ? places.findIndex(p => p.slug === h) : -1;
         };
 
@@ -768,12 +781,23 @@
             countryCount ? `${countryCount} countries` : '',
             firstYear ? `since ${firstYear}` : ''
         ].filter(Boolean).forEach((stat, i) => {
-            if (i) subtitle.append(' · ');
+            if (i) {
+                const sep = document.createElement('span');
+                sep.className = 'sep';
+                sep.textContent = ' · ';
+                subtitle.append(sep);
+            }
             const span = document.createElement('span');
             span.className = 'stat';
             span.textContent = stat;
             subtitle.append(span);
         });
+        // no dangling "·" where the line wraps between two stats
+        const tidySeparators = () => subtitle.querySelectorAll('.sep').forEach(sep => {
+            sep.classList.toggle('at-break', sep.nextSibling.offsetTop > sep.previousSibling.offsetTop + 4);
+        });
+        tidySeparators();
+        window.addEventListener('resize', tidySeparators);
 
         // --- Photo cards (render before any map work so they never depend on Mapbox) ---
         const placeGrid = document.getElementById('placeGrid');
@@ -800,11 +824,11 @@
             img.decoding = 'async';
             thumb.append(img, el('span', 'thumb-veil'));
             card.appendChild(thumb);
-            if (place.images.length > 1) card.appendChild(el('span', 'photo-badge', `${place.images.length} photos`));
+            if (place.images.length > 1) thumb.appendChild(el('span', 'photo-badge', `${place.images.length} photos`));
             if (place.journal) {
                 const j = el('span', 'photo-badge journal-badge', '✎ journal');
                 j.title = 'Has a journal entry';
-                card.appendChild(j);
+                thumb.appendChild(j);
             }
             const info = el('span', 'place-info');
             const name = el('span', 'place-name', place.name);
@@ -910,7 +934,8 @@
                 wrap.appendChild(share);
 
                 if (place.journal) {
-                    const link = document.createElement('a');
+                    const link = document.createElement('button');
+                    link.type = 'button';
                     link.className = 'popup-journal';
                     link.textContent = 'Read the journal →';
                     link.addEventListener('click', () => openJournal(placeIndex));
@@ -1261,20 +1286,22 @@
                 cards[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
-            // gentle, gradual approach — same feel as the original site
-            map.flyTo({
-                center: place.coordinates, zoom: 9, speed: 0.8, curve: 1,
-                // land with the marker above centre so its popup has room below
-                offset: [0, -Math.min(140, map.getContainer().clientHeight * 0.22)]
-            });
             window.openPopup(index);
+            // land with the marker above centre, high enough for all of its
+            // popup to fit below it (they hang 30px under the marker)
+            const h = map.getContainer().clientHeight;
+            const popup = map.getContainer().querySelector('.mapboxgl-popup');
+            const room = h - (popup ? popup.offsetHeight : 0) - 42;
+            const y = Math.max(28, Math.min(h / 2 - Math.min(140, h * 0.22), room));
+            // gentle, gradual approach — same feel as the original site
+            map.flyTo({ center: place.coordinates, zoom: 9, speed: 0.8, curve: 1, offset: [0, y - h / 2] });
             map.getContainer().scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
         // Record the place in the address bar so it can be shared and so the
         // browser's back button steps between places; the hashchange listener
         // below does the actual selecting.
         function goToPlace(index) {
-            if (location.hash === '#' + places[index].slug) selectPlace(index);
+            if (indexFromHash() === index) selectPlace(index);
             else location.hash = places[index].slug;
         }
         window.addEventListener('hashchange', () => {
@@ -1389,6 +1416,30 @@
                 jEl.hidden = true;
             }
         });
+
+        // --- Visitor counter ---
+        // A plain number kept by abacus.jasoncameron.dev, a free counting
+        // service: each browser is counted once, and nothing is shown if the
+        // service can't be reached. It is only ever asked for a number (no
+        // third-party script runs here, because the publishing pages keep a
+        // GitHub token in this site's storage).
+        window.addEventListener('load', () => setTimeout(async () => {
+            if (!/\.github\.io$/.test(location.hostname)) return;   // not while testing locally
+            let seen = true;                 // without storage: look, don't count
+            try {
+                seen = !!localStorage.getItem('tm_counted');
+                if (!seen) localStorage.setItem('tm_counted', '1');
+            } catch (e) { /* private mode */ }
+            try {
+                const res = await fetch(`https://abacus.jasoncameron.dev/${seen ? 'get' : 'hit'}/172dd8f20ce0c4d1/visitors`,
+                    { referrerPolicy: 'no-referrer', credentials: 'omit' });
+                const { value } = await res.json();
+                if (!res.ok || !(value > 0)) return;
+                const el = document.getElementById('visitors');
+                el.textContent = `👣 ${Number(value).toLocaleString('en-US')} ${value === 1 ? 'visitor' : 'visitors'}`;
+                el.hidden = false;
+            } catch (e) { /* the page is fine without it */ }
+        }, 1500));
     </script>
 </body>
 </html>

@@ -1,0 +1,64 @@
+/* Parts shared by add.html and manage.html: photo picker, GitHub settings and
+   the status line. The colours come from each page's :root. */
+
+/* --- photo picker --- */
+.picker { display: flex; flex-wrap: wrap; gap: .6rem; border-radius: 12px; transition: box-shadow .2s ease; }
+.picker.over { box-shadow: 0 0 0 3px var(--accent); }
+.tile {
+    position: relative; flex: 0 0 auto; width: 92px; height: 92px; border-radius: 12px; overflow: hidden;
+    background: var(--soft); box-shadow: inset 0 0 0 1px var(--line);
+}
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; animation: tile-in .3s ease; }
+.tile.new::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--ok); pointer-events: none; }
+.tile.working::before {
+    content: ''; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; border-radius: 50%;
+    border: 3px solid var(--line); border-top-color: var(--accent); animation: tool-spin .8s linear infinite;
+}
+.tile button, .tile .cover-tag {
+    position: absolute; margin: 0; border: 0; border-radius: 999px; color: #fff;
+    font-family: inherit; font-size: .68rem; font-weight: 600; line-height: 1; padding: .3rem .5rem; white-space: nowrap;
+}
+.tile .cover-tag { left: 6px; bottom: 6px; background: var(--accent); }
+.tile button { background: rgba(10,24,40,.66); cursor: pointer; transition: opacity .15s ease, background .15s ease; }
+.tile button:hover { background: rgba(10,24,40,.9); }
+.tile .make-cover { left: 6px; bottom: 6px; }
+.tile .remove { right: 5px; top: 5px; width: 24px; height: 24px; padding: 0; font-size: 1rem; }
+@media (hover: hover) {
+    .tile button { opacity: 0; }
+    .tile:hover button, .tile:focus-within button { opacity: 1; }
+}
+.tile.add {
+    display: grid; place-items: center; margin: 0; cursor: pointer; text-align: center;
+    background: transparent; box-shadow: none; border: 2px dashed var(--field-line);
+    color: var(--accent-deep); font-size: .85rem; font-weight: 600; transition: border-color .2s ease, background .2s ease;
+}
+.tile.add.wide { flex: 1 1 100%; width: 100%; height: 120px; font-size: .95rem; }
+.tile.add:hover, .picker.over .tile.add { border-color: var(--accent); background: var(--soft); }
+.tile.add input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tile.add:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.picker + .hint { margin-top: .75rem; }
+.picker-note { flex: 1 1 100%; margin: 0; color: var(--err); font-size: .85rem; }
+
+/* --- GitHub settings --- */
+#ghSettings { margin: 0; }
+#ghSettings > summary { display: flex; align-items: center; gap: .6rem; cursor: pointer; font-weight: 600; font-size: .95rem; color: var(--accent-deep); list-style: none; }
+#ghSettings > summary::-webkit-details-marker { display: none; }
+#ghSettings > summary::before { content: '›'; font-size: 1.2rem; line-height: 1; transition: transform .2s ease; }
+#ghSettings[open] > summary::before { transform: rotate(90deg); }
+#ghSettings > summary { white-space: nowrap; }
+#ghState { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; font-weight: 500; color: var(--err); }
+#ghState.ok { color: var(--ok); }
+
+/* --- status line --- */
+#status:empty { display: none; }
+#status a { color: var(--accent-deep); font-weight: 600; }
+#status.busy::before {
+    content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .5em; vertical-align: -.08em;
+    border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: tool-spin .8s linear infinite;
+}
+#status .progress { display: block; height: 5px; margin-top: .6rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+#status .progress::before { content: ''; display: block; height: 100%; width: var(--done); border-radius: inherit; background: var(--accent); transition: width .4s ease; }
+
+@keyframes tool-spin { to { transform: rotate(360deg); } }
+@keyframes tile-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tile img { animation: none; } #status .progress::before { transition: none; } }

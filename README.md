@@ -22,14 +22,20 @@ An interactive world map of the places I've been — photo markers, a flight-pat
 - 🌍 **Visited countries** — every country you've been to gets a warm coral wash, drawn under the map's labels and fading out as you zoom in
 - 📊 **Stats bar** — destinations · countries · since first trip, computed from the data
 - ⌨️ **Keyboard & screen-reader friendly** — cards are real buttons with focus rings, and animations respect `prefers-reduced-motion`
-- ⚡ **Fast** — the map style is fetched in parallel with the Mapbox library, markers and cards load small copies of the photos (~1 MB instead of 4.5 MB), there are no geocoding calls at load, and the photo grid renders even if the map CDN is down
+- ⚡ **Fast** — the map style is fetched in parallel with the Mapbox library, markers and cards load small copies of the photos (~1 MB instead of 4.5 MB), the page paints without waiting for the Mapbox library, there are no geocoding calls at load, and the photo grid renders even if the map CDN is down
 - 🖼️ **No blank map on open** — the map box shows a pre-rendered, label-free picture of the opening view (`map-poster-light.jpg` / `map-poster-dark.jpg`, ~16–25 KB) under a liquid-glass pane with a “Loading map” pill from the first paint; the live map fades in and comes into focus once it has drawn
-- 🎄 **Holiday decorations** — the header dresses itself up by date: string lights, snow and a flying reindeer sleigh for Christmas (Dec 1–26), fireworks and a golden dragon for New Year (Dec 27–Jan 7), and red lanterns with the dragon for Lunar New Year (two days before through the Lantern Festival). Preview any time with `?holiday=christmas`, `?holiday=newyear` or `?holiday=lunar`; `?holiday=off` hides them, and adding `&still` shows the still version used for reduced motion. Dates follow the visitor's own calendar
+- 🎄 **Holiday decorations** — the header dresses itself up by date, on the visitor's own calendar. Everything is drawn in code, stays behind the title, and pauses when it is off screen. Reduced-motion visitors get a still version
+  - **Christmas** (Dec 1–26): northern lights, a trimmed tree and a cabin in the snow, string lights, snow and icicles on the map's frame, and Santa's sleigh behind five galloping reindeer
+  - **New Year** (Dec 27–Jan 7): a skyline of landmarks from the map, fireworks, and a golden dragon chasing a pearl
+  - **Lunar New Year** (two days before, through the Lantern Festival): lanterns with the year's zodiac animal, plum blossom, gold clouds, and the dragon in jade
+  - Preview any time with `?holiday=christmas`, `?holiday=newyear` or `?holiday=lunar`; `?holiday=off` hides them, and adding `&still` shows the still version
+- 👀 **Visitor counter** — a small count in the footer, one per browser, kept by the free [Abacus](https://abacus.jasoncameron.dev) counting service. No cookies or third-party scripts; if the service is down the count simply doesn't appear
 - 🎞️ **Smooth on high-refresh screens** — the plane is drawn on its own overlay every display frame (60/120/144 Hz) without repainting the map underneath
 
 ### Updating from the browser — no code editing
-- ➕ **[add.html](https://fanyiyang.github.io/travel-map/add.html)** — add a destination in four steps. Location and trip date auto-fill from the photo's EXIF GPS/capture date (with place-name geocoding as fallback), the country auto-fills from the pin, and photos are compressed client-side before upload.
-- ✏️ **[manage.html](https://fanyiyang.github.io/travel-map/manage.html)** — edit any destination's name, note, date, country, or journal; add photos to an existing place or drop one from its album.
+- ➕ **[add.html](https://fanyiyang.github.io/travel-map/add.html)** — drop in the photos and most of the form fills itself: location and trip date from the photo's EXIF data (with place-name search as fallback), country from the pin. Choose the cover, check the pin, publish. Photos are compressed in the browser first.
+- ✏️ **[manage.html](https://fanyiyang.github.io/travel-map/manage.html)** — edit any destination's name, note, date, location, country or journal; add photos or drop one from an album. Search, or filter to the places still missing a date or a journal. One save publishes every edit together.
+- Each publish is a **single commit** (photos and data together), so the site never shows a half-finished update. A dropped connection can simply be retried, and edits made meanwhile on another device are merged rather than overwritten. The page then waits for GitHub Pages and tells you when the change is live.
 - Both pages publish straight to this repository through the GitHub API using a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) (scoped to this repo, **Contents: Read and write**). The pages are public; writing requires the token, which stays in your browser.
 
 ## How it works
@@ -41,8 +47,10 @@ An interactive world map of the places I've been — photo markers, a flight-pat
 | `add.html` | Browser-based "new destination" publisher |
 | `manage.html` | Browser-based editor for existing destinations |
 | `journal.html` | Long-form journal entries |
-| `holiday.js` | Seasonal header decorations (Christmas, New Year, Lunar New Year), chosen by date |
-| `shared.js` | Helpers shared by the two publishing pages (file format, GitHub API, image compression) |
+| `holiday.js` | Picks the season by date and sets its colours before the first paint |
+| `holiday-scene.js` | The seasonal artwork itself; only downloaded while a season is on |
+| `shared.js`, `tools.css` | Shared by the two publishing pages (file format, GitHub API, photo handling, styles) |
+| `slugs.js` | Turns a place name into its address (`#rome-italy`), used by every page |
 | `*.jpg / *.jpeg` | The photos (≤1600 px, recompressed), shown full size in the lightbox |
 | `map-poster-*.jpg` | Pre-rendered opening view shown while the live map loads (regenerate if the opening camera or map style changes) |
 | `cards/`, `thumbs/` | Smaller copies of each photo for the cards/popups (640 px) and map markers (192 px); created automatically by add.html and manage.html |

@@ -209,14 +209,15 @@
         <div id="entries"></div>
     </div>
 
+    <script src="slugs.js"></script>
     <script src="places.js"></script>
     <script>
         const places = (window.PLACES || []).map(p => ({ ...p, images: p.images || (p.image ? [p.image] : []) }));
+        placeSlugs(places).forEach((slug, i) => { places[i].slug = slug; }); // same addresses as the map
         const withJournal = places
             .filter(p => p.journal)
             .sort((a, b) => (b.date || '') < (a.date || '') ? -1 : 1); // newest first
 
-        const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         const prettyDate = iso => {
             if (!iso) return '';
             const d = new Date(iso + 'T00:00:00');
@@ -240,7 +241,7 @@
         }
 
         withJournal.forEach(p => {
-            const id = slug(p.name);
+            const id = p.slug;
 
             const link = document.createElement('a');
             link.href = '#' + id;
