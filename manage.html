@@ -78,16 +78,29 @@
             margin-bottom: 1.25rem;
             box-shadow: var(--shadow-sm);
         }
-        .card.dirty { border-left: 4px solid #f39c12; }
-        .place-head { display: flex; gap: 1rem; align-items: flex-start; }
-        .cover {
-            width: 84px;
-            height: 84px;
-            object-fit: cover;
-            border-radius: 50%;
-            border: 3px solid var(--accent);
-            flex-shrink: 0;
-        }
+        /* one destination: a row that opens into its form */
+        .place { padding: 0; margin-bottom: 0.7rem; overflow: hidden; border-left: 4px solid transparent; }
+        .place.dirty { border-left-color: #f39c12; }
+        .place > summary { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1.1rem 0.7rem 0.8rem; cursor: pointer; list-style: none; }
+        .place > summary::-webkit-details-marker { display: none; }
+        .place > summary:hover { background: var(--soft); }
+        .place > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+        .place > summary::after { content: '›'; color: var(--faint); font-size: 1.4rem; line-height: 1; transition: transform .2s ease; }
+        .place[open] > summary::after { transform: rotate(90deg); }
+        .cover { width: 52px; height: 52px; object-fit: cover; border-radius: 50%; border: 2px solid var(--accent); flex-shrink: 0; background: var(--soft); }
+        .who { flex: 1; min-width: 0; }
+        .who b { display: block; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .who span { font-size: 0.82rem; color: var(--faint); }
+        .tag { font-size: 0.72rem; font-weight: 600; border-radius: 999px; padding: 0.2rem 0.6rem; background: var(--soft); color: var(--muted); white-space: nowrap; }
+        .tag.edited { background: #f39c12; color: #3a2400; }
+        .body { padding: 0.4rem 1.1rem 1.1rem; }
+        .body h3 { margin: 1rem 0 0.4rem; font-size: 0.75rem; font-weight: 600; color: var(--faint); }
+        .undo { background: none; border: 0; padding: 0; margin-top: 0.9rem; color: var(--accent-deep); font: inherit; font-size: 0.85rem; cursor: pointer; text-decoration: underline; }
+        .tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.9rem; }
+        .tools input { flex: 1 1 180px; width: auto; }
+        .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 0.4rem 0.85rem; font: inherit; font-size: 0.85rem; cursor: pointer; }
+        .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .notice { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.9rem; }
         .fields { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; }
         .fields .wide { grid-column: 1 / -1; }
         label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--faint); margin-bottom: 0.15rem; }
@@ -102,29 +115,8 @@
             font-family: inherit;
             resize: vertical;
         }
+        input[aria-invalid="true"] { border-color: var(--err); }
         input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-        .photos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; align-items: center; }
-        .photo-chip {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: var(--soft);
-            border-radius: 999px;
-            padding: 0.2rem 0.6rem 0.2rem 0.25rem;
-            font-size: 0.8rem;
-        }
-        .photo-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 50%; }
-        .photo-chip button {
-            border: none;
-            background: none;
-            color: var(--err);
-            font-weight: 700;
-            cursor: pointer;
-            font-size: 0.9rem;
-            padding: 0 0.2rem;
-        }
-        .photo-chip.new { background: color-mix(in srgb, var(--ok) 18%, var(--card)); }
-        .add-photos { font-size: 0.8rem; }
         .hint { font-size: 0.8rem; color: var(--faint); margin-top: 0.25rem; }
         .hint a { color: var(--accent); }
         .row { display: flex; gap: 1rem; }
@@ -145,19 +137,25 @@
         #status.ok { color: var(--ok); }
         #status.err { color: var(--err); }
         .checkbox-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; margin-top: 0.5rem; }
-        .savebar { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 30%); padding: 1rem 0 0.5rem; text-align: right; }
+        .savebar {
+            position: sticky; bottom: 0.75rem; z-index: 5; margin-top: 1.25rem; padding: 0.8rem 1rem;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem;
+            background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+            box-shadow: 0 6px 24px rgba(15,40,70,.18);
+        }
+        #count { flex: 1; font-size: 0.92rem; color: var(--muted); }
+        #status { flex: 1 1 100%; margin: 0; }
 
         @media (max-width: 560px) {
             .container { padding: 1rem 0.75rem 2.5rem; }
-            .card { padding: 1rem 1.1rem; }
-            .place-head { flex-direction: column; align-items: center; gap: 0.75rem; }
-            .cover { width: 64px; height: 64px; }
+            .card:not(.place) { padding: 1rem 1.1rem; }
             .fields { width: 100%; grid-template-columns: 1fr; }   /* one field per line */
             .row { flex-direction: column; gap: 0.5rem; }
-            .savebar { text-align: center; }
-            .savebar .primary { width: 100%; }
+            .place > summary { gap: 0.7rem; padding-right: 0.8rem; }
+            .tag:not(.edited) { display: none; }
         }
     </style>
+    <link rel="stylesheet" href="tools.css">
 </head>
 <body>
     <header>
@@ -165,194 +163,316 @@
         <a href="index.html">← back to the map</a> · <a href="add.html" style="color:#cfe8ff">add a new one</a>
     </header>
     <div class="container">
-        <div class="card" id="ghCard">
-            <div class="row">
-                <div>
-                    <label for="ghRepo">Repository</label>
-                    <input type="text" id="ghRepo" value="fanyiyang/travel-map">
+        <div class="card">
+            <details id="ghSettings">
+                <summary>GitHub access <span id="ghState"></span></summary>
+                <p class="hint">Saving needs the same fine-grained token as the “add” page (Contents: Read and write).</p>
+                <div class="row">
+                    <div>
+                        <label for="ghRepo">Repository</label>
+                        <input type="text" id="ghRepo" value="fanyiyang/travel-map">
+                    </div>
+                    <div>
+                        <label for="ghBranch">Branch</label>
+                        <input type="text" id="ghBranch" value="main">
+                    </div>
                 </div>
-                <div>
-                    <label for="ghBranch">Branch</label>
-                    <input type="text" id="ghBranch" value="main">
-                </div>
-            </div>
-            <label for="ghToken" style="margin-top:0.6rem">GitHub token</label>
-            <input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off">
-            <label class="checkbox-label"><input type="checkbox" id="rememberToken"> Remember token in this browser</label>
-            <p class="hint">Same fine-grained token as add.html (Contents: Read and write). Edit anything below, then hit Save — changed cards are marked orange.</p>
+                <label for="ghToken" style="margin-top:0.6rem">GitHub token</label>
+                <input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off">
+                <label class="checkbox-label"><input type="checkbox" id="rememberToken"> Remember token in this browser</label>
+            </details>
         </div>
+        <div class="tools" id="tools" hidden>
+            <input type="text" id="search" placeholder="Search destinations…" aria-label="Search destinations" autocomplete="off">
+            <button type="button" class="chip active" data-filter="all">All</button>
+            <button type="button" class="chip" data-filter="date">No date</button>
+            <button type="button" class="chip" data-filter="journal">No journal</button>
+        </div>
+        <p class="notice" id="notice" hidden></p>
         <div id="list">Loading destinations…</div>
+        <datalist id="countryList"></datalist>
         <div class="savebar">
-            <button class="primary" id="saveBtn">Save changes to GitHub</button>
-            <div id="status"></div>
+            <span id="count">No changes yet</span>
+            <button class="primary" id="saveBtn" disabled>Save changes</button>
+            <div id="status" role="status"></div>
         </div>
     </div>
 
+    <script src="slugs.js"></script>
     <script src="shared.js"></script>
     <script>
         const $ = id => document.getElementById(id);
-        let placesData = [];   // working copy, edited in place
-        let newFiles = [];     // per-place File objects pending upload
+        setupGhSettings();
+        fillCountryList($('countryList'));
 
-        // --- GitHub settings persistence (shared keys with add.html) ---
-        loadGhSettings({ repo: $('ghRepo'), branch: $('ghBranch'), token: $('ghToken'), remember: $('rememberToken') });
+        // One per destination: `orig` as it was read from GitHub, `now` with the
+        // edits made here. Saving sends only the difference, applied to whatever
+        // is on GitHub at that moment, so nothing changed elsewhere is undone.
+        let entries = [];
+        const previews = {};         // photos published from here, until the site has them
+        let job = { key: '' };       // survives a failed attempt, see ghPublish()
 
-        // --- Load current data (cache-busted so edits are based on the latest file) ---
-        async function loadPlaces() {
-            const res = await fetch(`places.js?t=${Date.now()}`);
-            return parsePlaces(await res.text());
+        const FIELDS = ['name', 'description', 'coordinates', 'date', 'country', 'cc', 'journal'];
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const photosChanged = e => !same(e.picker.names(), e.orig.images);
+        const isDirty = e => photosChanged(e) || FIELDS.some(f => !same(e.now[f], e.orig[f]));
+
+        // --- Load: straight from the repository, because the site itself lags a
+        // minute or so behind the last save ---
+        async function load() {
+            const repo = $('ghRepo').value.trim(), branch = $('ghBranch').value.trim() || 'main', token = $('ghToken').value.trim();
+            const notice = $('notice');
+            notice.hidden = true;
+            try {
+                // the repository is public, so reading works even with a bad token
+                return await ghReadPlaces(repo, token, branch).catch(err => {
+                    if (!token) throw err;
+                    return ghReadPlaces(repo, '', branch);
+                });
+            } catch (err) {
+                const list = parsePlaces(await (await fetch(`places.js?t=${Date.now()}`)).text());
+                notice.textContent = `Showing the copy on the site, which can be a minute or two old. (${err.message}) Saving is still safe: only what you change here is sent.`;
+                notice.hidden = false;
+                return list;
+            }
         }
 
-        function render() {
-            const list = $('list');
-            list.innerHTML = '';
-            placesData.forEach((p, i) => {
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.innerHTML = `
-                    <div class="place-head">
-                        <img class="cover" src="${p.images[0] || ''}" alt="">
-                        <div class="fields">
-                            <div><label>Name</label><input type="text" data-field="name" value=""></div>
-                            <div><label>Country</label><input type="text" data-field="country" value=""></div>
-                            <div class="wide"><label>Note</label><input type="text" data-field="description" value=""></div>
-                            <div><label>Date</label><input type="date" data-field="date" value="${p.date || ''}"></div>
-                            <div class="wide"><label>Journal — long-form story, shown on journal.html and via the popup link (optional)</label><textarea data-field="journal" rows="3"></textarea></div>
-                        </div>
-                    </div>
-                    <div class="photos"></div>
-                `;
-                // set values via property (not attribute) so quotes/unicode are safe
-                card.querySelector('[data-field="name"]').value = p.name || '';
-                card.querySelector('[data-field="country"]').value = p.country || '';
-                card.querySelector('[data-field="description"]').value = p.description || '';
-                card.querySelector('[data-field="journal"]').value = p.journal || '';
+        function el(tag, cls, text) {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text !== undefined) n.textContent = text;
+            return n;
+        }
 
-                const OPTIONAL_FIELDS = ['date', 'country', 'journal']; // dropped from the entry when emptied
-                card.querySelectorAll('[data-field]').forEach(inp => {
-                    inp.addEventListener('input', () => {
-                        const v = inp.value.trim();
-                        if (OPTIONAL_FIELDS.includes(inp.dataset.field)) {
-                            if (v) p[inp.dataset.field] = v; else delete p[inp.dataset.field];
-                        } else {
-                            p[inp.dataset.field] = v;
-                        }
-                        card.classList.add('dirty');
-                    });
+        function show(list) {
+            const open = new Set(entries.filter(e => e.card.open).map(e => e.now.name));
+            entries = list.map(orig => ({ orig, now: structuredClone(orig) }));
+            $('list').textContent = '';
+            entries.forEach(e => {
+                buildCard(e);
+                e.card.open = open.has(e.orig.name);
+                $('list').appendChild(e.card);
+            });
+            $('tools').hidden = false;
+            refresh();
+        }
+
+        function buildCard(e) {
+            const card = el('details', 'card place');
+            const row = el('summary');
+            const cover = el('img', 'cover');
+            cover.alt = '';
+            const who = el('span', 'who'), title = el('b'), sub = el('span');
+            who.append(title, sub);
+            const tags = el('span');
+            row.append(cover, who, tags);
+
+            const body = el('div', 'body'), fields = el('div', 'fields');
+            const field = (label, key, { type = 'text', wide, get, set, list } = {}) => {
+                const box = el('div', wide ? 'wide' : ''), lab = el('label', '', label);
+                const inp = document.createElement(type === 'textarea' ? 'textarea' : 'input');
+                if (type === 'textarea') inp.rows = 4; else inp.type = type;
+                if (list) { inp.setAttribute('list', list); inp.autocomplete = 'off'; }
+                inp.dataset.field = key;
+                inp.id = `f${Math.random().toString(36).slice(2)}`;
+                lab.htmlFor = inp.id;
+                inp.value = get ? get() : e.now[key] || '';
+                inp.addEventListener('input', () => {
+                    const v = inp.value.trim();
+                    if (set) set(v, inp);
+                    else if (v || key === 'name' || key === 'description') e.now[key] = v;
+                    else delete e.now[key];
+                    refresh();
                 });
+                box.append(lab, inp);
+                fields.appendChild(box);
+                return inp;
+            };
+            field('Name', 'name');
+            const country = field('Country', 'country', {
+                list: 'countryList',
+                // the code that shades the map follows the name
+                set: v => {
+                    if (v === (e.orig.country || '')) { restore('country'); restore('cc'); return; }
+                    const hit = lookupCountry(v, entries.map(x => x.orig));
+                    if (v) e.now.country = v; else delete e.now.country;
+                    if (hit) e.now.cc = hit.cc; else delete e.now.cc;
+                }
+            });
+            country.addEventListener('change', () => {
+                const hit = lookupCountry(country.value, entries.map(x => x.orig));
+                if (hit && e.now.country !== hit.name) { country.value = hit.name; country.dispatchEvent(new Event('input')); }
+            });
+            const restore = f => { if (e.orig[f] === undefined) delete e.now[f]; else e.now[f] = structuredClone(e.orig[f]); };
+            field('Note', 'description', { wide: true });
+            field('Date', 'date', { type: 'date' });
+            field('Location (latitude, longitude, as Google Maps copies it)', 'coordinates', {
+                get: () => `${e.now.coordinates[1]}, ${e.now.coordinates[0]}`,
+                set: (v, inp) => {
+                    const m = v.match(/^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/);
+                    const ok = m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180;
+                    inp.setAttribute('aria-invalid', String(!ok));
+                    e.badLocation = !ok;
+                    if (ok) e.now.coordinates = [Number((+m[2]).toFixed(4)), Number((+m[1]).toFixed(4))];
+                }
+            });
+            field('Journal: the long story, shown on the journal page and from the map (optional)', 'journal', { type: 'textarea', wide: true });
 
-                const photos = card.querySelector('.photos');
-                const renderPhotos = () => {
-                    photos.innerHTML = '';
-                    p.images.forEach((img, j) => {
-                        const chip = document.createElement('span');
-                        chip.className = 'photo-chip';
-                        chip.innerHTML = `<img src="${encodeURI(img)}" alt=""><span>${img}</span>`;
-                        if (p.images.length > 1) {
-                            const del = document.createElement('button');
-                            del.textContent = '×';
-                            del.title = 'Remove from this destination (the file stays in the repo)';
-                            del.addEventListener('click', () => {
-                                p.images.splice(j, 1);
-                                card.classList.add('dirty');
-                                card.querySelector('.cover').src = p.images[0];
-                                renderPhotos();
-                            });
-                            chip.appendChild(del);
-                        }
-                        photos.appendChild(chip);
-                    });
-                    (newFiles[i] || []).forEach((f, j) => {
-                        const chip = document.createElement('span');
-                        chip.className = 'photo-chip new';
-                        chip.innerHTML = `<img src="${URL.createObjectURL(f)}" alt=""><span>${f.cleanName} (new)</span>`;
-                        const del = document.createElement('button');
-                        del.textContent = '×';
-                        del.addEventListener('click', () => {
-                            newFiles[i].splice(j, 1);
-                            renderPhotos();
-                        });
-                        chip.appendChild(del);
-                        photos.appendChild(chip);
-                    });
-                    const add = document.createElement('input');
-                    add.type = 'file';
-                    add.accept = 'image/*';
-                    add.multiple = true;
-                    add.className = 'add-photos';
-                    add.addEventListener('change', () => {
-                        newFiles[i] = newFiles[i] || [];
-                        for (const f of add.files) {
-                            f.cleanName = f.name.replace(/\s+/g, '-').replace(/[^\w.\-]/g, '');
-                            newFiles[i].push(f);
-                        }
-                        card.classList.add('dirty');
-                        renderPhotos();
-                    });
-                    photos.appendChild(add);
-                };
-                renderPhotos();
-                list.appendChild(card);
+            const photos = el('div');
+            e.picker = photoPicker(photos, { saved: e.orig.images, min: 1, preview: previews, onChange: refresh });
+            const undo = el('button', 'undo', 'Undo my changes to this destination');
+            undo.type = 'button';
+            undo.addEventListener('click', () => {
+                const old = e.card;
+                e.now = structuredClone(e.orig);
+                e.badLocation = false;
+                buildCard(e);
+                e.card.open = true;
+                old.replaceWith(e.card);
+                refresh();
+            });
+            body.append(fields, el('h3', '', 'Photos'), photos, undo);
+            card.append(row, body);
+            e.card = card;
+            e.update = () => {
+                const dirty = isDirty(e), first = e.picker.items[0];
+                card.classList.toggle('dirty', dirty);
+                undo.hidden = !dirty;
+                title.textContent = e.now.name || 'Unnamed';
+                sub.textContent = [e.now.country, e.now.date || 'no date'].filter(Boolean).join(' · ');
+                const src = !first ? '' : first.photo ? first.photo.preview : first.saved ? previews[first.name] || 'thumbs/' + encodePath(first.name) : '';
+                if (cover.dataset.src !== src) {
+                    cover.dataset.src = src;
+                    cover.onerror = () => { cover.onerror = null; cover.src = encodePath(first.name); };
+                    if (src) cover.src = src;
+                }
+                tags.textContent = '';
+                if (dirty) tags.append(el('span', 'tag edited', 'edited'));
+                else if (e.now.journal) tags.append(el('span', 'tag', '✎ journal'));
+            };
+        }
+
+        function refresh() {
+            if (entries.some(e => !e.update)) return;     // still being built
+            entries.forEach(e => e.update());
+            const n = entries.filter(isDirty).length;
+            $('count').textContent = n ? `${n} destination${n > 1 ? 's' : ''} edited` : 'No changes yet';
+            $('saveBtn').disabled = !n || saving;
+            const missing = f => entries.filter(e => !e.orig[f]).length;
+            document.querySelector('[data-filter=all]').textContent = `All (${entries.length})`;
+            document.querySelector('[data-filter=date]').textContent = `No date (${missing('date')})`;
+            document.querySelector('[data-filter=journal]').textContent = `No journal (${missing('journal')})`;
+        }
+
+        // --- Search and filters. They go by the saved data, so a card doesn't
+        // vanish the moment its missing date is typed in. ---
+        let filter = 'all';
+        function applyFilter() {
+            const q = $('search').value.trim().toLowerCase();
+            entries.forEach(e => {
+                const text = [e.now.name, e.now.country, e.now.description].join(' ').toLowerCase();
+                e.card.hidden = !((filter === 'all' || !e.orig[filter]) && text.includes(q));
             });
         }
+        $('search').addEventListener('input', applyFilter);
+        document.querySelectorAll('[data-filter]').forEach(chip => chip.addEventListener('click', () => {
+            filter = chip.dataset.filter;
+            document.querySelectorAll('[data-filter]').forEach(c => c.classList.toggle('active', c === chip));
+            applyFilter();
+            // open what needs filling in, so it can be done in one go
+            entries.forEach(e => { e.card.open = filter === 'all' ? isDirty(e) : !e.card.hidden; });
+        }));
 
-        loadPlaces().then(data => { placesData = data; render(); })
-            .catch(e => { $('list').textContent = `Failed to load destinations: ${e.message}`; });
+        load().then(show).catch(e => { $('list').textContent = `Couldn’t load the destinations: ${e.message}`; });
 
         // --- Save ---
+        // Find the entry on GitHub that `orig` came from.
+        function findRemote(list, orig) {
+            let best = -1, bestScore = 1;
+            list.forEach((p, i) => {
+                const score = (p.name === orig.name ? 2 : 0) + ((p.images || []).some(n => orig.images.includes(n)) ? 2 : 0)
+                    + (same(p.coordinates, orig.coordinates) ? 1 : 0);
+                if (score > bestScore) { best = i; bestScore = score; }
+            });
+            return best;
+        }
+        // Apply this page's edits to the current entry and nothing else.
+        function merge(remote, change) {
+            const out = { ...remote };
+            for (const f of FIELDS) {
+                if (same(change.now[f], change.orig[f])) continue;
+                if (change.now[f] === undefined) delete out[f]; else out[f] = change.now[f];
+            }
+            if (change.photos) {
+                const mine = change.photos().filter(n => !change.orig.images.includes(n) || remote.images.includes(n));
+                out.images = [...mine, ...remote.images.filter(n => !change.orig.images.includes(n) && !mine.includes(n))];
+            }
+            const { name, description, images, coordinates, date, country, cc, journal, ...rest } = out;
+            return { name, description, images, coordinates, ...(date && { date }), ...(country && { country }), ...(cc && { cc }), ...(journal && { journal }), ...rest };
+        }
+
+        let saving = false;
         $('saveBtn').addEventListener('click', async () => {
-            const repo = $('ghRepo').value.trim();
-            const branch = $('ghBranch').value.trim() || 'main';
-            const token = $('ghToken').value.trim();
-            if (!/^[^/]+\/[^/]+$/.test(repo)) return setStatus('Repository must look like owner/name.', 'err');
-            if (!token) return setStatus('Paste your GitHub token.', 'err');
-            if (placesData.some(p => !p.name)) return setStatus('Every destination needs a name.', 'err');
+            const settings = readGhSettings();
+            if (!settings) return;
+            const bad = entries.find(e => !e.now.name || e.badLocation);
+            if (bad) {
+                bad.card.hidden = false;
+                bad.card.open = true;
+                bad.card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return setStatus(bad.now.name ? `The location of ${bad.now.name} should look like 35.6762, 139.6503.` : 'Every destination needs a name.', 'err');
+            }
 
-            saveGhSettings({ repo, branch, token, remember: $('rememberToken').checked });
-
-            $('saveBtn').disabled = true;
+            saving = true;
+            refresh();
+            $('list').inert = true;       // edits made while saving would be lost
             try {
-                // upload any newly added photos and append them to their destination
-                const taken = new Set(placesData.flatMap(p => p.images));
-                for (let i = 0; i < placesData.length; i++) {
-                    for (const f of (newFiles[i] || [])) {
-                        if (taken.has(f.cleanName)) throw new Error(`Filename "${f.cleanName}" is already used — rename the file first.`);
-                        setStatus(`Uploading ${f.cleanName}…`);
-                        await ghPutPhoto(repo, token, {
-                            file: f,
-                            path: f.cleanName,
-                            message: `Add photo for ${placesData[i].name}`,
-                            branch
-                        });
-                        placesData[i].images.push(f.cleanName);
-                        taken.add(f.cleanName);
-                    }
-                    newFiles[i] = [];
-                }
+                setStatus('Preparing…', 'busy', { progress: 0.05 });
+                await Promise.all(entries.map(e => e.picker.ready()));
+                const changes = entries.filter(isDirty).map(e => ({
+                    orig: e.orig, now: structuredClone(e.now), photos: photosChanged(e) ? () => e.picker.names() : null, fresh: e.picker.newPhotos
+                }));
+                if (!changes.length) return setStatus('Nothing left to save.', '');
+                const photos = changes.flatMap(c => c.fresh);
+                const names = changes.map(c => c.now.name);
+                const key = JSON.stringify([settings.repo, settings.branch, changes.map(c => [c.orig, c.now]), photos.map(p => p.name), entries.map(e => e.picker.items.length)]);
+                if (job.key !== key) job = { key };
 
-                setStatus('Updating places.js…');
-                await ghCommitPlaces(repo, token, {
-                    branch,
-                    message: 'Update destinations via manage.html',
+                await ghPublish(settings.repo, settings.token, {
+                    branch: settings.branch,
+                    message: names.length <= 3 ? `Update ${names.join('; ')}` : `Update ${names.length} destinations`,
+                    photos,
+                    job,
                     build: remote => {
-                        // This page edits entries but never removes them, so any
-                        // entry on GitHub we don't know about was added elsewhere
-                        // (e.g. add.html in another tab) — keep it.
-                        const known = new Set(placesData.flatMap(p => p.images));
-                        const added = remote.filter(p => !(p.images || []).some(img => known.has(img)));
-                        return [...placesData, ...added];
+                        const list = [...remote];
+                        for (const c of changes) {
+                            const i = findRemote(list, c.orig);
+                            if (i < 0) throw new Error(`${c.orig.name} is no longer in the repository. Reload the page to see the current list.`);
+                            list[i] = merge(list[i], c);
+                        }
+                        return list;
                     },
-                    onRetry: n => setStatus(`GitHub had an out-of-date copy — retrying (${n}/4)…`)
+                    onStep: (msg, progress) => setStatus(msg, 'busy', { progress })
                 });
-                document.querySelectorAll('.card.dirty').forEach(c => c.classList.remove('dirty'));
-                render();
-                setStatus('Saved! The live site refreshes in a minute or two once GitHub Pages rebuilds.', 'ok');
+
+                photos.forEach(p => { previews[p.path] = p.preview; });
+                const done = job;
+                job = { key: '' };
+                show(done.list);
+                applyFilter();
+                const slug = placeSlugs(done.list)[done.list.findIndex(p => p.name === names[0])];
+                announceLive(names.length === 1 ? `${names[0]} is saved.` : `${names.length} destinations are saved.`,
+                    done, { href: `index.html#${slug}`, text: 'See it on the map →' });
             } catch (err) {
-                setStatus(`Failed: ${err.message}`, 'err');
+                setStatus(err.message, 'err');
             } finally {
-                $('saveBtn').disabled = false;
+                saving = false;
+                $('list').inert = false;
+                refresh();
             }
         });
+
+        window.addEventListener('beforeunload', e => { if (entries.some(isDirty)) e.preventDefault(); });
     </script>
 </body>
 </html>
