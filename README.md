@@ -12,10 +12,10 @@ An interactive world map of the places I've been — photo markers, a flight-pat
 - 📍 **Photo markers** — every destination is a circular photo icon, rendered inside the WebGL layer so markers stay perfectly in sync while panning (no DOM-marker lag)
 - 🔗 **Share links** — every place has its own address (`…/travel-map/#rome-italy`) that opens the map straight to it; popups have a Copy link button, and the browser's back button steps between places
 - 🔵 **Smart clustering** — nearby stops (Tokyo & Kamakura, London & Edinburgh…) merge into a numbered bubble at low zoom; click to zoom in and separate
-- ✈️ **Flight animation** — a little plane glides along the whole route at an even pace (about 50 s) when the page opens
+- ✈️ **Flight animation** — a little plane glides along the whole route at an even pace (about 50 s) when the page opens, banking into each new leg; it steps aside while a single year is shown
 - 🧭 **Great-circle route** — dashed arcs connect the stops in trip order, correctly crossing the antimeridian (computed in a few lines instead of loading Turf.js)
-- 📅 **Timeline & year filter** — trips order themselves chronologically; chips above the grid filter both cards and markers by year
-- 🖼️ **Albums & lightbox** — places can have multiple photos, shown as a carousel in the popup; click any popup photo for a fullscreen viewer with keyboard/swipe navigation
+- 📅 **Timeline & year filter** — trips order themselves chronologically; chips above the grid pick a year: the map glides to that year's places and shows only their markers and route, while the cards rearrange. *All* glides back to the opening view
+- 🖼️ **Albums & lightbox** — places can have multiple photos, shown as a carousel in the popup; click any popup photo and it grows into a fullscreen viewer with keyboard/swipe navigation
 - 📖 **Journal** — destinations can carry a long-form story, readable from the popup's "Read the journal" link or collected on [journal.html](https://fanyiyang.github.io/travel-map/journal.html), a magazine-style reader with cover images, a table of contents, and drop caps
 - 🌙 **Dark mode** — follows the system theme, including a dark map style
 - 🖱️ **Direct zoom** — on desktop the scroll wheel zooms the map straight away; on phones one finger scrolls the page and two fingers move the map, plus small-screen layout tweaks. Zooming out stops once the whole world fills the map box, so it never shrinks to a tiny repeated globe

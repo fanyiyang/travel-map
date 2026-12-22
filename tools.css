@@ -62,3 +62,18 @@
 @keyframes tool-spin { to { transform: rotate(360deg); } }
 @keyframes tile-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tile img { animation: none; } #status .progress::before { transition: none; } }
+
+/* --- moving between things --- */
+/* the site's pages cross-fade, where the browser can */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+/* folding panels and rows slide open; older browsers just open them */
+@supports (interpolate-size: allow-keywords) {
+    details { interpolate-size: allow-keywords; }
+    details::details-content { height: 0; overflow: clip; overflow-clip-margin: 10px; transition: height .3s cubic-bezier(.22,.8,.26,1), content-visibility .3s allow-discrete; }
+    details[open]::details-content { height: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    details::details-content { transition: none; }
+}
