@@ -16,8 +16,10 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%97%BA%EF%B8%8F</text></svg>">
     <!-- the map box shows a pre-rendered picture of the opening view until the
          live map has drawn, so it is never blank while Mapbox loads -->
-    <link rel="preload" as="image" href="map-poster-light.jpg" media="(prefers-color-scheme: light)" fetchpriority="high">
-    <link rel="preload" as="image" href="map-poster-dark.jpg" media="(prefers-color-scheme: dark)" fetchpriority="high">
+    <link rel="preload" as="image" href="map-poster-light.jpg" media="(prefers-color-scheme: light) and (min-width: 521px)" fetchpriority="high">
+    <link rel="preload" as="image" href="map-poster-dark.jpg" media="(prefers-color-scheme: dark) and (min-width: 521px)" fetchpriority="high">
+    <link rel="preload" as="image" href="map-poster-phone-light.jpg" media="(prefers-color-scheme: light) and (max-width: 520px)" fetchpriority="high">
+    <link rel="preload" as="image" href="map-poster-phone-dark.jpg" media="(prefers-color-scheme: dark) and (max-width: 520px)" fetchpriority="high">
     <link rel="preconnect" href="https://api.mapbox.com" crossorigin>
     <!-- Fetch the map style while mapbox-gl.js is still downloading, instead of
          after it has run. The URLs must match the ones Mapbox requests exactly,
@@ -87,8 +89,9 @@
         /* Poster: the opening view (centre 0°, 25°N, zoom 1.5), pre-rendered.
            At zoom 1.5 the world is 1448px wide, and the image is cropped so its
            centre is the map's centre, so "center" lines it up with the live
-           map at any box size. Regenerate the images if the opening camera or
-           the map style changes. */
+           map at any box size. Phones open on a different view and have their
+           own images (see "Small screens"). Regenerate the images if the
+           opening camera or the map style changes. */
         #map {
             background: #75cff0;
             --poster: url(map-poster-light.jpg);
@@ -103,7 +106,8 @@
             content: '';
             position: absolute;
             inset: -60px;
-            background: var(--poster) center / 1448px 1240px no-repeat;
+            /* 4px off centre: Mapbox sizes its canvas to include the map's border */
+            background: var(--poster) calc(50% + 4px) calc(50% + 4px) / var(--poster-width, 1448px) auto no-repeat;
             filter: blur(2.5px) saturate(1.15);
             pointer-events: none;
             transition: visibility 0s linear 1s;
@@ -591,7 +595,15 @@
         /* --- Small screens --- */
         @media (max-width: 520px) {
             header { padding-bottom: 4.2rem; }
-            #map { height: 55vh; min-height: 320px; }
+            /* Opens on the Americas and Europe (centre 50°W, 38°N), with the
+               world 1.9 times as wide as the map: keep in sync with PHONE_WORLD
+               below. The map is the screen less 24px of gutter and 8px of border. */
+            #map {
+                height: 55vh;
+                min-height: 320px;
+                --poster: url(map-poster-phone-light.jpg);
+                --poster-width: calc((100vw - 32px) * 1.9);
+            }
             .map-wrap { margin-top: -2.6rem; }
             .mapboxgl-popup { max-width: 210px; }
             .container { padding: 0 0.75rem 1.5rem; }
@@ -618,6 +630,9 @@
                 border-color: rgba(24,33,43,0.9);
                 background: #3b4f63;
                 --poster: url(map-poster-dark.jpg);
+            }
+            @media (max-width: 520px) {
+                #map { --poster: url(map-poster-phone-dark.jpg); }
             }
             #map::after {
                 background:
@@ -847,6 +862,13 @@
             document.querySelector('.map-wrap').classList.add('map-ready');
         } else {
             mapboxgl.accessToken = 'pk.eyJ1IjoiZmFueWl5YW5nMjMzIiwiYSI6ImNseG56dHp1dTA5cmQyanB4MDlyNXB5YjAifQ.dXU4lx12g2LDUhENBR_UGA';
+            // Phones open on the Americas and Europe: at the desktop zoom a narrow
+            // map would show little more than Europe. Their markers are smaller
+            // too, and pinching replaces the zoom buttons, which would cover
+            // too much of a small map.
+            const phone = window.matchMedia('(max-width: 520px)').matches;
+            const PHONE_WORLD = 1.9;            // width of the world ÷ width of the map
+            const mapWidth = document.getElementById('map').clientWidth;
             map = new mapboxgl.Map({
                 container: 'map',
                 // navigation-night keeps color (blue ocean, tinted roads) in dark
@@ -854,8 +876,9 @@
                 style: window.matchMedia('(prefers-color-scheme: dark)').matches
                     ? 'mapbox://styles/mapbox/navigation-night-v1'
                     : 'mapbox://styles/mapbox/streets-v11',
-                center: [0, 25],
-                zoom: 1.5,
+                center: phone ? [-50, 38] : [0, 25],
+                zoom: phone ? Math.log2(mapWidth * PHONE_WORLD / 512) : 1.5,
+                minZoom: -2,                    // the real limit is set just below
                 // Mouse/trackpad: the scroll wheel zooms the map directly.
                 // Phones: one finger scrolls the page and two fingers move the
                 // map, since there the map fills most of the screen.
@@ -865,7 +888,7 @@
             // Zooming out stops once the whole world just fills the map's width
             // (a Mercator world is 512 px wide at zoom 0), so the map never
             // shrinks to a small globe repeated across the box.
-            const fitWorld = () => map.setMinZoom(Math.max(0, Math.log2(map.getContainer().clientWidth / 512)));
+            const fitWorld = () => map.setMinZoom(Math.log2(map.getContainer().clientWidth / 512));
             fitWorld();
             map.on('resize', fitWorld);
             // swap the poster for the live map once it has drawn the opening view
@@ -876,7 +899,7 @@
             };
             map.once('load', reveal);
             setTimeout(reveal, 8000);
-            map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+            if (!phone) map.addControl(new mapboxgl.NavigationControl(), 'top-right');
             map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
 
             // Popup content with a photo carousel, built on first open so the
@@ -1069,7 +1092,7 @@
                     filter: ['has', 'point_count'],
                     paint: {
                         'circle-color': '#2f86d1',
-                        'circle-radius': ['case', ['boolean', ['feature-state', 'hover'], false], 25, 22],
+                        'circle-radius': ['case', ['boolean', ['feature-state', 'hover'], false], phone ? 20 : 25, phone ? 17 : 22],
                         'circle-radius-transition': { duration: 180 },
                         'circle-stroke-width': 3,
                         'circle-stroke-color': '#fff'
@@ -1083,7 +1106,7 @@
                     layout: {
                         'text-field': ['get', 'point_count_abbreviated'],
                         'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
-                        'text-size': 15,
+                        'text-size': phone ? 13 : 15,
                         'text-allow-overlap': true
                     },
                     paint: { 'text-color': '#ffffff' }
@@ -1098,7 +1121,7 @@
                     filter: ['!', ['has', 'point_count']],
                     paint: {
                         'circle-color': 'rgba(0,0,0,0)',
-                        'circle-radius': ['case', ['boolean', ['feature-state', 'hover'], false], 30, 24],
+                        'circle-radius': ['case', ['boolean', ['feature-state', 'hover'], false], phone ? 23 : 30, phone ? 19 : 24],
                         'circle-stroke-color': '#2f86d1',
                         'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 3, 0],
                         'circle-radius-transition': { duration: 200 },
@@ -1112,6 +1135,7 @@
                     filter: ['!', ['has', 'point_count']],
                     layout: {
                         'icon-image': ['get', 'icon'],
+                        'icon-size': phone ? .78 : 1,
                         'icon-allow-overlap': true
                     }
                 });
