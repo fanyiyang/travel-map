@@ -29,6 +29,10 @@
             --shadow-sm: 0 1px 2px rgba(15,40,70,.08), 0 4px 14px rgba(15,40,70,.06);
             --shadow-lg: 0 6px 16px rgba(15,40,70,.16), 0 18px 44px rgba(15,40,70,.14);
         }
+        /* moving between the site's pages cross-fades, where the browser can */
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+        html:focus-within { scroll-behavior: smooth; }   /* jumping to a story from the list */
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             margin: 0;
@@ -171,6 +175,8 @@
         .empty strong { display: block; font-size: 1.1rem; color: var(--ink); margin-bottom: 0.5rem; }
         .empty a { color: var(--accent); }
         @media (prefers-reduced-motion: reduce) {
+            @view-transition { navigation: none; }
+            html:focus-within { scroll-behavior: auto; }
             *, *::before, *::after { transition-duration: .01ms !important; }
         }
         @media (max-width: 520px) {

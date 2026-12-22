@@ -50,7 +50,11 @@
             --line: #dbe4ec;
             --shadow-sm: 0 1px 2px rgba(15,40,70,.08), 0 4px 14px rgba(15,40,70,.06);
             --shadow-lg: 0 6px 16px rgba(15,40,70,.16), 0 18px 44px rgba(15,40,70,.14);
+            --ease: cubic-bezier(.22,.8,.26,1);
         }
+        /* moving between the site's pages cross-fades, where the browser can */
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
         ::selection { background: rgba(47,134,209,.25); }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -74,6 +78,7 @@
             font-weight: 700;
             font-size: clamp(2rem, 5.5vw, 3rem);
             letter-spacing: 0.5px;
+            line-height: 1.333;   /* the web font's own, so the page doesn't move when it arrives */
         }
         .subtitle {
             text-wrap: balance;   /* split evenly over two lines on phones */
@@ -211,11 +216,26 @@
             padding: 0 1rem 2.5rem;
         }
         .filter-bar {
+            position: relative;
             display: flex;
             flex-wrap: wrap;
             gap: 0.5rem;
             margin: 1.4rem 0 1.6rem;
         }
+        /* The blue pill glides from year to year: it moves over the chips'
+           backgrounds but stays under their labels. */
+        .chip-pill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 1;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #2f86d1, #1b5f9e);
+            box-shadow: 0 4px 12px rgba(47,134,209,.35);
+            pointer-events: none;
+            transition: transform .42s var(--ease), width .42s var(--ease);
+        }
+        .chip span { position: relative; z-index: 2; }
         .chip {
             border: 1px solid var(--line);
             background: var(--card);
@@ -225,20 +245,19 @@
             font-size: 0.88rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: color .25s ease, border-color .25s ease, box-shadow .25s ease;
         }
         .chip:hover {
             border-color: var(--accent);
             color: var(--accent);
-            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
         }
-        .chip.active {
-            background: linear-gradient(135deg, #2f86d1, #1b5f9e);
-            border-color: transparent;
-            color: white;
-            box-shadow: 0 4px 12px rgba(47,134,209,.35);
-        }
+        .chip.active { color: white; }
         .place-grid {
+            position: relative;
+            /* rows keep their size while the height is animated */
+            align-content: start;
+            grid-auto-rows: max-content;
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
             gap: 1.6rem;
@@ -279,6 +298,7 @@
             box-shadow: 0 0 0 2px rgba(47,134,209,.3), var(--shadow-lg);
         }
         .place-thumb {
+            background: var(--line);
             display: block;
             position: relative;
             overflow: hidden;
@@ -288,10 +308,11 @@
             height: 190px;
             object-fit: cover;
             display: block;
-            background-color: var(--line);
-            transition: transform .55s cubic-bezier(.2,.7,.3,1);
+            transition: transform .55s cubic-bezier(.2,.7,.3,1), opacity .5s ease;
             cursor: pointer;
         }
+        /* photos fade in as they arrive */
+        .place-image.arriving, .popup-image.arriving { opacity: 0; }
         .place-card:hover .place-image,
         .place-card:focus-visible .place-image {
             transform: scale(1.07);
@@ -372,7 +393,21 @@
         .mapboxgl-popup {
             z-index: 3;                 /* above the logo in the corner of the map */
             max-width: 250px;
+            animation: fade-in .2s ease;
         }
+        /* Popups grow out of their marker and shrink back into it. Mapbox
+           positions the popup with a transform, so it is the box inside that
+           scales, from the side the tip is on. */
+        .mapboxgl-popup-content { animation: popup-in .36s cubic-bezier(.2,.9,.3,1.12); transform-origin: 50% 0; }
+        .mapboxgl-popup[class*="anchor-bottom"] .mapboxgl-popup-content { transform-origin: 50% 100%; }
+        .mapboxgl-popup[class*="anchor-left"] .mapboxgl-popup-content { transform-origin: 0 50%; }
+        .mapboxgl-popup[class*="anchor-right"] .mapboxgl-popup-content { transform-origin: 100% 50%; }
+        .mapboxgl-popup.leaving { pointer-events: none; animation: fade-out .18s ease forwards; }
+        .mapboxgl-popup.leaving .mapboxgl-popup-content { animation: popup-out .18s ease-in forwards; }
+        @keyframes fade-in { from { opacity: 0; } }
+        @keyframes fade-out { to { opacity: 0; } }
+        @keyframes popup-in { from { transform: scale(.86); } }
+        @keyframes popup-out { to { transform: scale(.94); } }
         .mapboxgl-popup-content {
             border-radius: 12px;
             box-shadow: var(--shadow-lg);
@@ -384,9 +419,10 @@
             object-fit: cover;
             border-radius: 8px;
             display: block;
-            background-color: var(--line);
             cursor: zoom-in;
+            transition: opacity .35s ease;
         }
+        .popup-photo { border-radius: 8px; background: var(--line); }
         .popup-nav {
             display: flex;
             align-items: center;
@@ -432,7 +468,7 @@
             text-decoration: none;
         }
 
-        #visitors { display: block; margin-top: 0.8rem; font-size: 0.82rem; }
+        #visitors { display: block; margin-top: 0.8rem; font-size: 0.82rem; animation: fade-in .8s ease; }
         #visitors[hidden] { display: none; }
         footer a {
             position: relative;
@@ -461,17 +497,24 @@
             position: fixed;
             inset: 0;
             z-index: 1000;
-            background: rgba(4,10,17,0.94);
+            background: rgba(4,10,17,0);
+            transition: background-color .3s ease;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
         }
+        #lightbox.open { background: rgba(4,10,17,0.94); }
+        #lightbox > :not(#lbImg) { opacity: 0; transition: opacity .25s ease, background .2s ease; }
+        #lightbox.open > :not(#lbImg) { opacity: 1; }
         #lightbox[hidden], #journalOverlay[hidden] { display: none; }
+        /* sized from the photo's shape, so the small copy can stand in at full
+           size until the large one has loaded */
         #lbImg {
-            max-width: 94vw;
-            max-height: 82vh;
+            width: min(94vw, 82vh * var(--shape, 1.333), var(--widest, 1600px));
+            aspect-ratio: var(--shape, 1.333);
             object-fit: contain;
+            touch-action: pan-y;
             border-radius: 8px;
             box-shadow: 0 20px 60px rgba(0,0,0,.5);
         }
@@ -497,7 +540,6 @@
             height: 46px;
             font-size: 1.6rem;
             cursor: pointer;
-            transition: background 0.2s ease;
         }
         .lb-btn:hover { background: rgba(255,255,255,0.3); }
         #lbPrev { left: 3vw; }
@@ -546,7 +588,8 @@
             position: fixed;
             inset: 0;
             z-index: 1000;
-            background: rgba(4,10,17,0.55);
+            background: rgba(4,10,17,0);
+            transition: background-color .25s ease;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -564,6 +607,9 @@
             position: relative;
             box-shadow: var(--shadow-lg);
         }
+        #journalOverlay .journal-card { opacity: 0; transform: translateY(18px) scale(.985); transition: opacity .22s ease, transform .22s ease-in; }
+        #journalOverlay.open { background: rgba(4,10,17,0.55); }
+        #journalOverlay.open .journal-card { opacity: 1; transform: none; transition: opacity .3s ease, transform .45s var(--ease); }
         .journal-card h2 {
             margin: 0 0 0.2rem;
             color: var(--accent-deep);
@@ -585,6 +631,7 @@
 
         /* --- Motion preferences --- */
         @media (prefers-reduced-motion: reduce) {
+            @view-transition { navigation: none; }
             *, *::before, *::after {
                 animation-duration: .01ms !important;
                 transition-duration: .01ms !important;
@@ -712,7 +759,6 @@
 
     <script src="slugs.js"></script>
     <script src="places.js"></script>
-    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
     <script>
         // --- Great-circle maths (replaces Turf.js: 590 KB, render-blocking,
         // for these two functions). Verified point-for-point against Turf.
@@ -774,9 +820,24 @@
         // otherwise pull every full photo, ~4.5 MB, while the map is loading);
         // any photo without one falls back to the original.
         function setSizedSrc(img, file) {
-            img.addEventListener('error', () => { if (img.src.includes('cards/')) img.src = file; }, { once: true });
+            img.onload = () => img.classList.remove('arriving');
+            img.onerror = () => {
+                if (img.src.includes('/cards/')) img.src = file; else img.onload();
+            };
             img.src = 'cards/' + file;
+            if (!img.complete) img.classList.add('arriving');
         }
+        async function loadImage(url) {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            return img;
+        }
+
+        // Visitors who ask for less motion get every change at once.
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const wait = ms => new Promise(done => setTimeout(done, calm ? 0 : ms));
+        const EASE = 'cubic-bezier(.22,.8,.26,1)';
 
         // Each place gets a shareable address: index.html#rome-italy (slugs.js).
         placeSlugs(normalized).forEach((slug, i) => { normalized[i].slug = slug; });
@@ -854,9 +915,44 @@
             return card;
         });
 
+        // --- Year chips ---
+        const inYear = (place, year) => year === 'all' || (place.date || '').slice(0, 4) === year;
+        const years = [...new Set(places.filter(p => p.date).map(p => p.date.slice(0, 4)))].sort();
+        const filterBar = document.getElementById('filterBar');
+        const chipPill = document.createElement('span');
+        chipPill.className = 'chip-pill';
+        // move the pill to the chosen chip; without a glide when only the layout changed
+        function placePill(glide) {
+            const chip = filterBar.querySelector('.chip.active');
+            if (!chip) return;
+            if (!glide) chipPill.style.transition = 'none';
+            chipPill.style.width = chip.offsetWidth + 'px';
+            chipPill.style.height = chip.offsetHeight + 'px';
+            chipPill.style.transform = `translate(${chip.offsetLeft}px, ${chip.offsetTop}px)`;
+            if (!glide) { chipPill.offsetWidth; chipPill.style.transition = ''; }
+        }
+        if (years.length > 1) {
+            filterBar.appendChild(chipPill);
+            ['all', ...years].forEach(y => {
+                const chip = document.createElement('button');
+                chip.className = 'chip' + (y === 'all' ? ' active' : '');
+                chip.dataset.year = y;
+                const label = document.createElement('span');
+                label.textContent = y === 'all' ? 'All' : y;
+                chip.appendChild(label);
+                chip.addEventListener('click', () => { if (window.applyYearFilter) applyYearFilter(y); });
+                filterBar.appendChild(chip);
+            });
+            new ResizeObserver(() => placePill(false)).observe(filterBar);
+        }
+    </script>
+    <!-- after the cards, so the rest of the page is complete while it loads -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <script>
         // --- Map ---
         let map = null;
         let selectedYear = 'all';
+        let activePopup = null;
         if (typeof mapboxgl === 'undefined') {
             document.getElementById('map').textContent = 'Map could not be loaded. Check your network connection.';
             document.querySelector('.map-wrap').classList.add('map-ready');
@@ -910,7 +1006,10 @@
                 const img = document.createElement('img');
                 img.className = 'popup-image';
                 img.alt = place.name;
-                wrap.appendChild(img);
+                const frame = document.createElement('div');
+                frame.className = 'popup-photo';
+                frame.appendChild(img);
+                wrap.appendChild(frame);
 
                 let idx = 0;
                 const show = i => {
@@ -934,7 +1033,9 @@
                     wrap.appendChild(nav);
                 }
                 show(0);
-                img.addEventListener('click', () => openLightbox(placeIndex, idx));
+                // have the large photo ready by the time it is clicked
+                img.addEventListener('pointerenter', () => loadImage(place.images[idx]).catch(() => {}), { once: true });
+                img.addEventListener('click', () => openLightbox(placeIndex, idx, img));
 
                 const title = document.createElement('h3');
                 title.className = 'popup-title';
@@ -969,15 +1070,35 @@
 
             // One popup at a time; content is built lazily and cached per place.
             const popupCache = {};
-            let activePopup = null;
             window.openPopup = index => {
                 if (!map) return;
+                if (activePopup && activePopup.place === index && activePopup.stay()) return;
                 if (!popupCache[index]) popupCache[index] = popupContent(index);
                 if (activePopup) activePopup.remove();
-                activePopup = new mapboxgl.Popup({ offset: 30 })
+                const popup = activePopup = new mapboxgl.Popup({ offset: 30 })
                     .setLngLat(places[index].coordinates)
                     .setDOMContent(popupCache[index])
                     .addTo(map);
+                popup.place = index;
+                // However it gets closed, let it shrink away before Mapbox
+                // takes it off the page. stay() calls that off again: clicking
+                // the marker of an open popup closes and reopens it at once.
+                const removeNow = popup.remove;
+                let leaving = 0;
+                popup.remove = () => {
+                    if (!leaving && popup.isOpen()) {
+                        popup.getElement().classList.add('leaving');
+                        leaving = setTimeout(() => removeNow.call(popup), calm ? 0 : 170);
+                    }
+                    return popup;
+                };
+                popup.stay = () => {
+                    if (!popup.isOpen()) return false;
+                    clearTimeout(leaving);
+                    leaving = 0;
+                    popup.getElement().classList.remove('leaving');
+                    return true;
+                };
             };
 
             // Photo markers are rendered as a WebGL symbol layer instead of DOM
@@ -986,12 +1107,6 @@
             // Markers are drawn from the small copy in thumbs/ (a few KB) rather
             // than the full photo; the full photo is the fallback for any
             // image added before thumbnails existed.
-            async function loadImage(url) {
-                const img = new Image();
-                img.src = url;
-                await img.decode();
-                return img;
-            }
             async function markerIcon(file) {
                 const img = await loadImage('thumbs/' + file).catch(() => loadImage(file));
                 const S = 96, B = 6; // canvas px (drawn at 2x pixel ratio → 48 CSS px), border width
@@ -1013,33 +1128,19 @@
             }
 
             map.on('load', async () => {
-                let segments = [];
-                {
-                    // Great-circle arcs between consecutive stops; MultiLineString keeps
-                    // antimeridian-crossing segments (e.g. across the Pacific) intact.
-                    for (let i = 0; i < places.length - 1; i++) {
-                        segments.push(...greatCircle(places[i].coordinates, places[i + 1].coordinates, 100));
+                map.addSource('route', { type: 'geojson', data: routeFeature(selectedYear) });
+                map.addLayer({
+                    id: 'route',
+                    type: 'line',
+                    source: 'route',
+                    layout: { 'line-join': 'round', 'line-cap': 'round' },
+                    paint: {
+                        'line-opacity': 0,
+                        'line-color': '#3498db',
+                        'line-width': 2.5,
+                        'line-dasharray': [2, 3]
                     }
-                    map.addSource('route', {
-                        type: 'geojson',
-                        data: {
-                            type: 'Feature',
-                            properties: {},
-                            geometry: { type: 'MultiLineString', coordinates: segments }
-                        }
-                    });
-                    map.addLayer({
-                        id: 'route',
-                        type: 'line',
-                        source: 'route',
-                        layout: { 'line-join': 'round', 'line-cap': 'round' },
-                        paint: {
-                            'line-color': '#3498db',
-                            'line-width': 2.5,
-                            'line-dasharray': [2, 3]
-                        }
-                    });
-                }
+                });
 
                 // Soft wash over every visited country, drawn under the map's
                 // own labels so place names stay readable.
@@ -1061,13 +1162,24 @@
                             // warm coral, deliberately off the blue used by the
                             // route, markers and clusters so it reads separately
                             'fill-color': '#ff6b4a',
-                            // full strength at world view; fades out when you
-                            // zoom into a visited country so it doesn't tint
-                            // the whole screen
-                            'fill-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0.3, 6, 0.1, 8, 0],
+                            'fill-opacity': 0,
+                            'fill-opacity-transition': { duration: calm ? 0 : 900 },
                             'fill-outline-color': 'rgba(214,70,40,0.85)'
                         }
                     }, firstLabel);
+                    // Washes in once its tiles are there, rather than square by
+                    // square. Full strength at world view; fades out when you
+                    // zoom into a visited country so it doesn't tint the whole
+                    // screen.
+                    let washed = false;
+                    const wash = () => {
+                        if (washed) return;
+                        washed = true;
+                        map.setPaintProperty('visited-countries', 'fill-opacity',
+                            ['interpolate', ['linear'], ['zoom'], 3, 0.3, 6, 0.1, 8, 0]);
+                    };
+                    map.once('idle', wash);
+                    setTimeout(wash, 3000);
                 }
 
                 await Promise.all(places.map(async (place, i) => {
@@ -1091,6 +1203,8 @@
                     source: 'places',
                     filter: ['has', 'point_count'],
                     paint: {
+                        'circle-opacity': 0,
+                        'circle-stroke-opacity': 0,
                         'circle-color': '#2f86d1',
                         'circle-radius': ['case', ['boolean', ['feature-state', 'hover'], false], phone ? 20 : 25, phone ? 17 : 22],
                         'circle-radius-transition': { duration: 180 },
@@ -1109,7 +1223,7 @@
                         'text-size': phone ? 13 : 15,
                         'text-allow-overlap': true
                     },
-                    paint: { 'text-color': '#ffffff' }
+                    paint: { 'text-opacity': 0, 'text-color': '#ffffff' }
                 });
                 // Hover highlight: a ring that grows behind the photo icon.
                 // (icon-size is a layout property and cannot read feature-state,
@@ -1137,8 +1251,10 @@
                         'icon-image': ['get', 'icon'],
                         'icon-size': phone ? .78 : 1,
                         'icon-allow-overlap': true
-                    }
+                    },
+                    paint: { 'icon-opacity': 0 }
                 });
+                map.once('render', () => fadeStops(1, 500));
                 map.on('click', 'places', e => goToPlace(e.features[0].properties.index));
 
                 let hovered = null;
@@ -1176,18 +1292,20 @@
                     if (hoveredCluster !== null) map.setFeatureState({ source: 'places', id: hoveredCluster }, { hover: false });
                     hoveredCluster = null;
                 });
-                applyYearFilter(selectedYear);
+                // a year may have been picked while the map was still loading
+                if (selectedYear !== 'all') showYearOnMap(selectedYear);
 
                 // Skip the fly-through for visitors who ask for reduced motion.
                 const linked = indexFromHash();
                 if (linked >= 0) {
                     selectPlace(linked);        // opened from a share link
-                } else if (segments.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                    animatePlane(segments.flat());
+                } else if (places.length > 1 && !calm) {
+                    animatePlane(routeFeature('all').geometry.coordinates.flat());
                 }
             });
 
-            // A little plane flies the whole route once when the page opens.
+            // A little plane flies the whole route once when the page opens. It
+            // waits, out of sight, while a single year is shown.
             //
             // It is drawn on a transparent canvas laid over the map, every
             // display frame and inside the map's own 'render' event. Moving a GeoJSON point instead sends every
@@ -1240,10 +1358,19 @@
                 const ctx = overlay.getContext('2d');
 
                 const DURATION = 50000; // whole route, ms
-                const start = performance.now();
-                let idx = 0, heading = 0;
+                const FADE = 900;       // appearing at the start, leaving at the end
+                const soft = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+                let flown = -600, last = performance.now();     // ms; takes off after the markers are in
+                let idx = 0, course = null, seen = 1;
                 const draw = () => {
-                    const t = Math.min(1, (performance.now() - start) / DURATION);
+                    // counted frame by frame, so it carries on where it was
+                    // after the tab has been in the background
+                    const now = performance.now(), dt = Math.min(100, now - last);
+                    last = now;
+                    const away = selectedYear !== 'all';
+                    seen = Math.max(0, Math.min(1, seen + (away ? -dt : dt) / 400));
+                    if (seen > 0) flown += dt;
+                    const t = Math.max(0, Math.min(1, flown / DURATION));
                     const target = t * total;
                     while (idx < path.length - 2 && cum[idx + 1] < target) idx++;
                     const a = path[idx], b = path[idx + 1];
@@ -1265,17 +1392,30 @@
                     ctx.clearRect(0, 0, w, h);
 
                     const p = map.project(pos);
-                    // heading measured on screen, so it follows map rotation too
+                    // Heading is measured on screen and kept relative to the
+                    // map, so it follows map rotation at once, while a new leg
+                    // is turned into smoothly instead of on the spot.
+                    const spin = map.getBearing() * RAD;
                     if (!wraps) {
                         const pa = map.project(a), pb = map.project(b);
                         if (Math.hypot(pb.x - pa.x, pb.y - pa.y) > 0.01) {
-                            heading = Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2;
+                            const next = Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2 + spin;
+                            if (course === null) course = next;
+                            const turn = Math.atan2(Math.sin(next - course), Math.cos(next - course));
+                            course += turn * (1 - Math.exp(-dt / 190));
                         }
                     }
-                    ctx.translate(p.x, p.y);
-                    ctx.rotate(heading);
-                    ctx.scale(0.5, 0.5); // shape is drawn at 2x, as before
-                    drawPlaneShape(ctx);
+                    // it dips out of sight where it leaves one edge of the
+                    // world map and comes back in at the other
+                    const edge = soft((180 - Math.abs(pos[0])) / 7);
+                    const out = soft(Math.min(flown, DURATION - flown) / FADE);
+                    ctx.globalAlpha = out * edge * soft(seen);
+                    if (ctx.globalAlpha > 0) {
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(course - spin);
+                        ctx.scale(0.25 + 0.25 * out, 0.25 + 0.25 * out); // shape is drawn at 2x
+                        drawPlaneShape(ctx);
+                    }
                     return t < 1;
                 };
                 const finish = () => {
@@ -1302,7 +1442,7 @@
             const place = places[index];
             // a share link can point at a place the current year filter hides
             if (selectedYear !== 'all' && (!place.date || place.date.slice(0, 4) !== selectedYear)) {
-                applyYearFilter('all');
+                applyYearFilter('all', false);
             }
             document.querySelectorAll('.place-card.active').forEach(c => c.classList.remove('active'));
             cards[index].classList.add('active');
@@ -1314,8 +1454,7 @@
             // land with the marker above centre, high enough for all of its
             // popup to fit below it (they hang 30px under the marker)
             const h = map.getContainer().clientHeight;
-            const popup = map.getContainer().querySelector('.mapboxgl-popup');
-            const room = h - (popup ? popup.offsetHeight : 0) - 42;
+            const room = h - activePopup.getElement().offsetHeight - 42;
             const y = Math.max(28, Math.min(h / 2 - Math.min(140, h * 0.22), room));
             // gentle, gradual approach — same feel as the original site
             map.flyTo({ center: place.coordinates, zoom: 9, speed: 0.8, curve: 1, offset: [0, y - h / 2] });
@@ -1348,69 +1487,240 @@
                         properties: { index: i, year: p.date ? p.date.slice(0, 4) : '', icon: `photo-${i}` },
                         geometry: { type: 'Point', coordinates: p.coordinates }
                     }))
-                    .filter(f => year === 'all' || f.properties.year === year)
+                    .filter((f, i) => inYear(places[i], year))
             };
         }
-        function applyYearFilter(year) {
-            selectedYear = year;
-            document.querySelectorAll('#filterBar .chip').forEach(c => c.classList.toggle('active', c.dataset.year === year));
-            places.forEach((p, i) => {
-                cards[i].style.display = (year === 'all' || (p.date && p.date.slice(0, 4) === year)) ? '' : 'none';
-            });
-            // Clustered sources ignore layer filters, so swap the data instead.
-            if (map && map.getSource('places')) {
-                map.getSource('places').setData(placeFeatures(year));
-            }
+        // Great-circle arcs between consecutive stops; MultiLineString keeps
+        // antimeridian-crossing segments (e.g. across the Pacific) intact.
+        function routeFeature(year) {
+            const stops = places.filter(p => inYear(p, year));
+            return {
+                type: 'Feature',
+                properties: {},
+                geometry: {
+                    type: 'MultiLineString',
+                    coordinates: stops.slice(1).flatMap((p, i) => greatCircle(stops[i].coordinates, p.coordinates, 100))
+                }
+            };
         }
-        const years = [...new Set(places.filter(p => p.date).map(p => p.date.slice(0, 4)))].sort();
-        if (years.length > 1) {
-            const bar = document.getElementById('filterBar');
-            ['all', ...years].forEach(y => {
-                const chip = document.createElement('button');
-                chip.className = 'chip';
-                chip.dataset.year = y;
-                chip.textContent = y === 'all' ? 'All' : y;
-                chip.addEventListener('click', () => applyYearFilter(y));
-                bar.appendChild(chip);
+
+        // `move`: whether the map may glide to the year's places
+        function applyYearFilter(year, move = true) {
+            if (year === selectedYear) return;
+            selectedYear = year;
+            filterBar.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.year === year));
+            placePill(true);
+            filterCards(year);
+            if (!map) return;
+            if (activePopup && !inYear(places[activePopup.place], year)) activePopup.remove();
+            if (map.getLayer('places')) showYearOnMap(year);
+            if (move) frameYear(year);
+        }
+
+        // Cards that stay glide to their new spot, the others fade out or in.
+        // Positions are read as they are on screen, so picking another year
+        // halfway through carries on from there.
+        function filterCards(year) {
+            const show = places.map(p => inYear(p, year));
+            const box = el => el.getBoundingClientRect();
+            const near = r => r && r.bottom > -200 && r.top < innerHeight + 200;
+            const from = cards.map(c => (c.style.display === 'none' ? null : box(c)));
+            const height = placeGrid.offsetHeight;
+            cards.concat(placeGrid).forEach(el => el.getAnimations().forEach(a => { if (a.id === 'filter') a.cancel(); }));
+            cards.forEach((c, i) => {
+                c.style.position = c.style.left = c.style.top = c.style.width = '';
+                c.style.display = show[i] ? '' : 'none';
             });
-            applyYearFilter('all');
+            if (calm) return;
+            const grid = box(placeGrid);
+            const play = (el, frames, options) => { const a = el.animate(frames, { easing: EASE, ...options }); a.id = 'filter'; return a; };
+            play(placeGrid, [{ height: height + 'px' }, { height: placeGrid.offsetHeight + 'px' }], { duration: 460 });
+            const to = cards.map((c, i) => (show[i] ? box(c) : null));
+            let n = 0;
+            cards.forEach((c, i) => {
+                const was = from[i], is = to[i];
+                if (is && was && near(was) && near(is)) {
+                    if (was.left !== is.left || was.top !== is.top) {
+                        play(c, [{ transform: `translate(${was.left - is.left}px, ${was.top - is.top}px)` }, { transform: 'none' }], { duration: 460 });
+                    }
+                } else if (is && near(is)) {
+                    play(c, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+                        { duration: 400, delay: 40 + 30 * Math.min(n++, 6), fill: 'backwards' });
+                } else if (was && !is && near(was)) {
+                    // out of the grid's flow, where it stood, until it has gone
+                    Object.assign(c.style, { display: '', position: 'absolute', width: was.width + 'px',
+                        left: was.left - grid.left + 'px', top: was.top - grid.top + 'px' });
+                    play(c, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease-out', fill: 'forwards' })
+                        .onfinish = () => { c.style.display = 'none'; };
+                }
+            });
+        }
+
+        // Markers and route, faded together
+        function fadeStops(to, ms) {
+            Object.entries({
+                route: ['line-opacity'], places: ['icon-opacity'], 'cluster-count': ['text-opacity'],
+                clusters: ['circle-opacity', 'circle-stroke-opacity']
+            }).forEach(([layer, props]) => props.forEach(prop => {
+                map.setPaintProperty(layer, prop + '-transition', { duration: calm ? 0 : ms, delay: 0 });
+                map.setPaintProperty(layer, prop, to);
+            }));
+        }
+        // Clustered sources ignore layer filters, so the data is swapped, out of
+        // sight between a fade out and a fade in.
+        async function showYearOnMap(year) {
+            const outdated = () => selectedYear !== year;
+            fadeStops(0, 180);
+            await wait(190);
+            if (outdated()) return;
+            map.getSource('route').setData(routeFeature(year));
+            map.getSource('places').setData(placeFeatures(year));
+            await wait(120);                    // the worker needs a moment to cluster
+            if (!outdated()) fadeStops(1, 380);
+        }
+
+        // Glide to a year's places, and back to the opening view with "All".
+        const opening = map && { center: map.getCenter(), zoom: map.getZoom(), bearing: 0, pitch: 0 };
+        let framed = false;
+        function frameYear(year) {
+            const glide = view => {
+                const far = Math.abs(mapboxgl.LngLat.convert(view.center).lng - map.getCenter().lng);
+                map.stop();
+                // Mapbox would take the short way round, over the date line, where
+                // the map isn't loaded and flashes up empty. Go past the places
+                // instead.
+                if (far > 180) {
+                    map.setRenderWorldCopies(false);
+                    map.once('moveend', () => map.setRenderWorldCopies(true));
+                }
+                // from close up, zoom out and in again; otherwise straight there,
+                // taking longer the farther it is
+                if (Math.abs(view.zoom - map.getZoom()) > 3) map.flyTo({ ...view, speed: 1.1, curve: 1.1 });
+                else map.easeTo({ ...view, duration: 1300 + 6 * far, easing: x => (x < .5 ? 2 * x * x : 1 - Math.pow(2 - 2 * x, 2) / 2) });
+            };
+            if (year === 'all') {
+                if (framed) glide(opening);
+                framed = false;
+                return;
+            }
+            // The world is cut open at its widest gap between the places, so Japan
+            // and Hawaii are framed across the Pacific, not the long way round.
+            const stops = places.filter(p => inYear(p, year)).map(p => p.coordinates).sort((a, b) => a[0] - b[0]);
+            const gap = i => (i ? stops[i][0] - stops[i - 1][0] : stops[0][0] + 360 - stops[stops.length - 1][0]);
+            const start = stops.reduce((best, _, i) => (gap(i) > gap(best) ? i : best), 0);
+            const bounds = new mapboxgl.LngLatBounds();
+            stops.forEach(([lng, lat], i) => bounds.extend([i < start ? lng + 360 : lng, lat]));
+            glide(map.cameraForBounds(bounds, {
+                padding: Math.min(90, map.getContainer().clientWidth * .12),
+                maxZoom: stops.length > 1 ? 5 : 3       // near enough to tell neighbours apart
+            }));
+            framed = true;
+        }
+
+        // Overlays fade in and out; `hidden` is only set once they have gone.
+        const isOpen = el => el.classList.contains('open');
+        function showOverlay(el) {
+            clearTimeout(el.leaving);
+            el.hidden = false;
+            el.offsetWidth;                     // start the transition from the closed look
+            el.classList.add('open');
+        }
+        function hideOverlay(el) {
+            el.classList.remove('open');
+            el.leaving = setTimeout(() => { el.hidden = true; }, calm ? 0 : 300);
         }
 
         // --- Lightbox ---
+        // Opens out of the photo that was clicked and closes back into it.
         const lbEl = document.getElementById('lightbox');
-        let lbPlace = 0, lbIdx = 0;
-        function lbShow() {
-            const place = places[lbPlace];
-            document.getElementById('lbImg').src = place.images[lbIdx];
+        const lbImg = document.getElementById('lbImg');
+        let lbPlace = 0, lbIdx = 0, lbTurn = 0, lbFrom = null;
+        async function lbShow() {
+            const turn = ++lbTurn, place = places[lbPlace], file = place.images[lbIdx];
+            const nav = place.images.length > 1;
             document.getElementById('lbTitle').textContent = place.name;
-            document.getElementById('lbCounter').textContent =
-                place.images.length > 1 ? `${lbIdx + 1} / ${place.images.length}` : '';
-            const nav = place.images.length > 1 ? '' : 'none';
-            document.getElementById('lbPrev').style.display = nav;
-            document.getElementById('lbNext').style.display = nav;
+            document.getElementById('lbCounter').textContent = nav ? `${lbIdx + 1} / ${place.images.length}` : '';
+            document.getElementById('lbPrev').style.display = nav ? '' : 'none';
+            document.getElementById('lbNext').style.display = nav ? '' : 'none';
+            // the small copy is there at once; the large one takes over when loaded
+            const small = await loadImage('cards/' + file).catch(() => loadImage(file)).catch(() => null);
+            if (turn !== lbTurn) return false;
+            if (small) {
+                const w = small.naturalWidth, shape = w / small.naturalHeight;
+                lbImg.style.setProperty('--shape', shape);
+                // full photos are up to 1600px on their longer side; copies
+                // under 640px are of photos no larger than that themselves
+                lbImg.style.setProperty('--widest', (w < 640 ? w : 1600 * Math.min(1, shape)) + 'px');
+            }
+            lbImg.src = small ? small.src : file;
+            lbImg.alt = place.name;
+            loadImage(file).then(() => { if (turn === lbTurn) lbImg.src = file; }).catch(() => {});
+            return true;
         }
-        window.openLightbox = (placeIndex, imgIndex) => {
+        // the photo squeezed into the frame it came from, cropped the way it is there
+        function lbShrunk() {
+            const to = lbImg.getBoundingClientRect(), at = lbFrom.getBoundingClientRect();
+            const scale = Math.max(at.width / to.width, at.height / to.height);
+            const x = at.left + at.width / 2 - to.left - to.width / 2, y = at.top + at.height / 2 - to.top - to.height / 2;
+            const crop = (a, b) => (1 - a / (b * scale)) * 50 + '%';
+            return {
+                transform: `translate(${x}px, ${y}px) scale(${scale})`,
+                clipPath: `inset(${crop(at.height, to.height)} ${crop(at.width, to.width)} round ${8 / scale}px)`
+            };
+        }
+        const lbFull = { transform: 'none', clipPath: 'inset(0% 0% round 8px)' };
+        const lbPlay = (frames, ms, easing = EASE) => lbImg.animate(frames, { duration: calm ? 0 : ms, easing, fill: 'both' });
+        window.openLightbox = async (placeIndex, imgIndex, from) => {
             lbPlace = placeIndex;
             lbIdx = imgIndex || 0;
-            lbShow();
-            lbEl.hidden = false;
+            lbFrom = from || null;
+            lbImg.getAnimations().forEach(a => a.cancel());
+            lbImg.style.opacity = 0;            // until it is known what to show
+            showOverlay(lbEl);
+            if (!await lbShow()) return;
+            lbImg.style.opacity = '';
+            if (lbFrom) lbPlay([lbShrunk(), lbFull], 420);
+            else lbPlay([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], 300);
         };
-        function lbStep(d) {
+        function closeLightbox() {
+            if (!isOpen(lbEl)) return;
+            lbTurn++;
+            hideOverlay(lbEl);
+            const at = lbFrom && lbFrom.isConnected && lbFrom.getBoundingClientRect();
+            const back = at && at.width && lbFrom.src.endsWith('/' + encodeURI(places[lbPlace].images[lbIdx])) &&
+                at.top >= 0 && at.bottom <= innerHeight;
+            if (back) lbPlay([lbFull, lbShrunk()], 290);
+            else lbPlay([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], 240, 'ease-out');
+        }
+        // `at`: how far a finger has already dragged the photo sideways
+        async function lbStep(d, at = 0) {
             const n = places[lbPlace].images.length;
+            if (n < 2) return;
             lbIdx = (lbIdx + d + n) % n;
-            lbShow();
+            const shift = (x, opacity) => ({ transform: `translateX(${x}px)`, opacity });
+            await lbPlay([shift(at, 1), shift(at - d * 70, 0)], 150, 'ease-in').finished.catch(() => {});
+            if (await lbShow()) lbPlay([shift(d * 70, 0), shift(0, 1)], 300);
         }
         document.getElementById('lbPrev').addEventListener('click', () => lbStep(-1));
         document.getElementById('lbNext').addEventListener('click', () => lbStep(1));
-        lbEl.querySelector('.lb-close').addEventListener('click', () => { lbEl.hidden = true; });
-        lbEl.addEventListener('click', e => { if (e.target === lbEl) lbEl.hidden = true; });
-        let touchX = null;
-        lbEl.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
-        lbEl.addEventListener('touchend', e => {
+        lbEl.querySelector('.lb-close').addEventListener('click', closeLightbox);
+        lbEl.addEventListener('click', e => { if (e.target === lbEl) closeLightbox(); });
+        // on a touch screen the photo follows the finger
+        let touchX = null, dragged = 0;
+        lbEl.addEventListener('touchstart', e => {
+            touchX = e.touches.length === 1 && places[lbPlace].images.length > 1 ? e.touches[0].clientX : null;
+            dragged = 0;
+        }, { passive: true });
+        lbEl.addEventListener('touchmove', e => {
             if (touchX === null) return;
-            const dx = e.changedTouches[0].clientX - touchX;
-            if (Math.abs(dx) > 40) lbStep(dx < 0 ? 1 : -1);
+            dragged = e.touches[0].clientX - touchX;
+            lbPlay([{ transform: `translateX(${dragged}px)` }, { transform: `translateX(${dragged}px)` }], 1);
+        }, { passive: true });
+        lbEl.addEventListener('touchend', () => {
+            if (touchX === null) return;
             touchX = null;
+            if (Math.abs(dragged) > 40) lbStep(dragged < 0 ? 1 : -1, dragged);
+            else if (dragged) lbPlay([{ transform: `translateX(${dragged}px)` }, { transform: 'none' }], 260);
         }, { passive: true });
 
         // --- Journal overlay ---
@@ -1426,18 +1736,19 @@
                 el.textContent = par;
                 body.appendChild(el);
             });
-            jEl.hidden = false;
+            showOverlay(jEl);
+            jEl.querySelector('.journal-card').scrollTop = 0;
         };
-        jEl.addEventListener('click', e => { if (e.target === jEl) jEl.hidden = true; });
-        jEl.querySelector('.journal-close').addEventListener('click', () => { jEl.hidden = true; });
+        jEl.addEventListener('click', e => { if (e.target === jEl) hideOverlay(jEl); });
+        jEl.querySelector('.journal-close').addEventListener('click', () => hideOverlay(jEl));
 
         document.addEventListener('keydown', e => {
-            if (!lbEl.hidden) {
-                if (e.key === 'Escape') lbEl.hidden = true;
+            if (isOpen(lbEl)) {
+                if (e.key === 'Escape') closeLightbox();
                 if (e.key === 'ArrowLeft') lbStep(-1);
                 if (e.key === 'ArrowRight') lbStep(1);
-            } else if (!jEl.hidden && e.key === 'Escape') {
-                jEl.hidden = true;
+            } else if (isOpen(jEl) && e.key === 'Escape') {
+                hideOverlay(jEl);
             }
         });
 
