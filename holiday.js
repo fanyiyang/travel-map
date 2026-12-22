@@ -17,8 +17,9 @@
 // This small file runs in <head>, so the season's sky is there from the first
 // paint and never flashes blue. The artwork is in holiday-scene.js, which is
 // only downloaded while a season is on, and builds once the page is parsed.
-// Everything sits behind the title, ignores the mouse, and pauses when the
-// header is off screen or the tab is hidden.
+// Everything sits behind the title and pauses when the header is off screen or
+// the tab is hidden. It ignores the mouse too, except that Santa and the dragon
+// can be clicked.
 (function () {
     'use strict';
 
@@ -94,7 +95,7 @@
     background: linear-gradient(100deg, #ffd98a 0 40%, #fffbe8 50%, #ffd98a 60% 100%) 100% 0 / 260% 100%;
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 1px 2px rgba(10,6,20,.65));
-    animation: hol-shine 7s ease-in-out 1.5s infinite;
+    animation: hol-shine 7s ease-in-out 1.5s 3;
 }
 .hol-greet::before, .hol-greet::after { content: ''; width: 2.6em; height: 1px; background: linear-gradient(90deg, transparent, #ffd98a); }
 .hol-greet::after { transform: scaleX(-1); }
@@ -104,9 +105,6 @@
    never part of the map itself or its full-screen view). */
 .hol-snowcap { position: absolute; left: 0; right: 0; top: -13px; width: 100%; height: 40px; pointer-events: none; overflow: visible; animation: hol-in .9s ease .2s both; }
 .hol-lunar #map { border-color: #f4d391; }
-
-.hol-smoke { transform-box: fill-box; transform-origin: center; animation: hol-smoke 5s linear var(--delay) infinite; }
-@keyframes hol-smoke { 0% { opacity: 0; transform: translate(0,4px) scale(.5); } 25% { opacity: .5; } 100% { opacity: 0; transform: translate(12px,-26px) scale(1.9); } }
 
 .hol-lantern { transform-origin: 50% -20px; animation: hol-sway var(--dur) ease-in-out var(--delay) infinite alternate; }
 .hol-lantern svg { width: 100%; height: auto; overflow: visible; }

@@ -385,10 +385,12 @@
         }
         .plane-overlay {
             position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
+            left: -16px;
+            top: -16px;
+            width: 32px;
+            height: 32px;
             pointer-events: none;
+            will-change: transform, opacity;
         }
         .mapboxgl-popup {
             z-index: 3;                 /* above the logo in the corner of the map */
@@ -872,8 +874,7 @@
         const tidySeparators = () => subtitle.querySelectorAll('.sep').forEach(sep => {
             sep.classList.toggle('at-break', sep.nextSibling.offsetTop > sep.previousSibling.offsetTop + 4);
         });
-        tidySeparators();
-        window.addEventListener('resize', tidySeparators);
+        new ResizeObserver(tidySeparators).observe(subtitle);
 
         // --- Photo cards (render before any map work so they never depend on Mapbox) ---
         const placeGrid = document.getElementById('placeGrid');
@@ -894,10 +895,10 @@
             };
             const thumb = el('span', 'place-thumb');
             const img = el('img', 'place-image');
-            if (place.images[0]) setSizedSrc(img, place.images[0]);
             img.alt = place.name;
-            img.loading = 'lazy';
+            img.loading = 'lazy';           // before the address, or some browsers fetch it at once
             img.decoding = 'async';
+            if (place.images[0]) setSizedSrc(img, place.images[0]);
             thumb.append(img, el('span', 'thumb-veil'));
             card.appendChild(thumb);
             if (place.images.length > 1) thumb.appendChild(el('span', 'photo-badge', `${place.images.length} photos`));
@@ -992,6 +993,7 @@
             const reveal = () => {
                 document.getElementById('map').classList.add('map-ready');
                 document.querySelector('.map-wrap').classList.add('map-ready');
+                setTimeout(() => document.querySelectorAll('.map-loading').forEach(el => el.remove()), 700);
             };
             map.once('load', reveal);
             setTimeout(reveal, 8000);
@@ -1112,7 +1114,7 @@
                 const S = 96, B = 6; // canvas px (drawn at 2x pixel ratio → 48 CSS px), border width
                 const c = document.createElement('canvas');
                 c.width = c.height = S;
-                const ctx = c.getContext('2d');
+                const ctx = c.getContext('2d', { willReadFrequently: true });   // kept in memory: it is read back below
                 ctx.beginPath();
                 ctx.arc(S / 2, S / 2, S / 2 - 1, 0, Math.PI * 2);
                 ctx.fillStyle = '#fff';
@@ -1257,41 +1259,31 @@
                 map.once('render', () => fadeStops(1, 500));
                 map.on('click', 'places', e => goToPlace(e.features[0].properties.index));
 
-                let hovered = null;
-                map.on('mousemove', 'places', e => {
-                    const id = e.features[0].id;
-                    if (hovered === id) return;
-                    if (hovered !== null) map.setFeatureState({ source: 'places', id: hovered }, { hover: false });
-                    hovered = id;
-                    map.setFeatureState({ source: 'places', id: hovered }, { hover: true });
-                });
-                map.on('mouseleave', 'places', () => {
-                    if (hovered !== null) map.setFeatureState({ source: 'places', id: hovered }, { hover: false });
-                    hovered = null;
-                });
                 map.on('click', 'clusters', e => {
                     const f = e.features[0];
                     map.getSource('places').getClusterExpansionZoom(f.properties.cluster_id, (err, zoom) => {
                         if (!err) map.easeTo({ center: f.geometry.coordinates, zoom: zoom + 0.5, duration: 1200 });
                     });
                 });
-                ['places', 'clusters'].forEach(layer => {
-                    map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
-                    map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
-                });
+                // Hover highlight, looked up once per frame at most. (Mapbox's own
+                // per-layer events search the map for every one of them, each time
+                // the mouse moves.)
+                let hovered = null, mouse = null, due = 0;
+                const hover = () => {
+                    due = 0;
+                    const f = mouse && !map.isMoving() && map.queryRenderedFeatures(mouse, { layers: ['places', 'clusters'] })[0];
+                    const id = f ? f.id : null;
+                    if (id === hovered) return;
+                    if (hovered !== null) map.setFeatureState({ source: 'places', id: hovered }, { hover: false });
+                    if (id !== null) map.setFeatureState({ source: 'places', id }, { hover: true });
+                    hovered = id;
+                    map.getCanvas().style.cursor = id === null ? '' : 'pointer';
+                };
+                const hoverSoon = () => { due = due || requestAnimationFrame(hover); };
+                map.on('mousemove', e => { mouse = e.point; hoverSoon(); });
+                map.on('mouseout', () => { mouse = null; hoverSoon(); });
+                map.on('moveend', hoverSoon);
 
-                let hoveredCluster = null;
-                map.on('mousemove', 'clusters', e => {
-                    const id = e.features[0].id;
-                    if (hoveredCluster === id) return;
-                    if (hoveredCluster !== null) map.setFeatureState({ source: 'places', id: hoveredCluster }, { hover: false });
-                    hoveredCluster = id;
-                    map.setFeatureState({ source: 'places', id: hoveredCluster }, { hover: true });
-                });
-                map.on('mouseleave', 'clusters', () => {
-                    if (hoveredCluster !== null) map.setFeatureState({ source: 'places', id: hoveredCluster }, { hover: false });
-                    hoveredCluster = null;
-                });
                 // a year may have been picked while the map was still loading
                 if (selectedYear !== 'all') showYearOnMap(selectedYear);
 
@@ -1307,12 +1299,13 @@
             // A little plane flies the whole route once when the page opens. It
             // waits, out of sight, while a single year is shown.
             //
-            // It is drawn on a transparent canvas laid over the map, every
-            // display frame and inside the map's own 'render' event. Moving a GeoJSON point instead sends every
-            // position through Mapbox's worker thread, and the result often misses
-            // the frame it was meant for (measured: the plane moved in only ~65%
-            // of painted frames), which gets worse on 120/144 Hz screens. Drawing
-            // here moves it every frame, locked to the map while you pan or zoom.
+            // It is a small picture laid over the map and moved every display
+            // frame, and inside the map's own 'render' event. Moving a GeoJSON
+            // point instead sends every position through Mapbox's worker thread,
+            // and the result often misses the frame it was meant for (measured:
+            // the plane moved in only ~65% of painted frames), which gets worse
+            // on 120/144 Hz screens. This way it moves every frame, locked to the
+            // map while you pan or zoom.
             function drawPlaneShape(ctx) {
                 // Top-down airplane silhouette pointing north: nose, fuselage,
                 // swept main wings, tail wings. Right half; the left is mirrored.
@@ -1354,8 +1347,14 @@
                 const overlay = document.createElement('canvas');
                 overlay.className = 'plane-overlay';
                 overlay.setAttribute('aria-hidden', 'true');
+                overlay.style.opacity = 0;
                 map.getCanvasContainer().appendChild(overlay);
+                const sharp = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+                overlay.width = overlay.height = 32 * sharp;
                 const ctx = overlay.getContext('2d');
+                ctx.translate(overlay.width / 2, overlay.height / 2);
+                ctx.scale(sharp / 2, sharp / 2);        // the shape is drawn at 2x
+                drawPlaneShape(ctx);
 
                 const DURATION = 50000; // whole route, ms
                 const FADE = 900;       // appearing at the start, leaving at the end
@@ -1381,16 +1380,6 @@
                     const wraps = Math.abs(b[0] - a[0]) > 180;
                     const pos = wraps ? a : [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 
-                    // keep the canvas matched to the map (and sharp on high-DPI screens)
-                    const w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
-                    const dpr = window.devicePixelRatio || 1;
-                    if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) {
-                        overlay.width = Math.round(w * dpr);
-                        overlay.height = Math.round(h * dpr);
-                    }
-                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                    ctx.clearRect(0, 0, w, h);
-
                     const p = map.project(pos);
                     // Heading is measured on screen and kept relative to the
                     // map, so it follows map rotation at once, while a new leg
@@ -1409,31 +1398,39 @@
                     // world map and comes back in at the other
                     const edge = soft((180 - Math.abs(pos[0])) / 7);
                     const out = soft(Math.min(flown, DURATION - flown) / FADE);
-                    ctx.globalAlpha = out * edge * soft(seen);
-                    if (ctx.globalAlpha > 0) {
-                        ctx.translate(p.x, p.y);
-                        ctx.rotate(course - spin);
-                        ctx.scale(0.25 + 0.25 * out, 0.25 + 0.25 * out); // shape is drawn at 2x
-                        drawPlaneShape(ctx);
+                    const alpha = out * edge * soft(seen);
+                    overlay.style.opacity = alpha.toFixed(3);
+                    if (alpha > 0) {
+                        overlay.style.transform = `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${(course - spin).toFixed(4)}rad) scale(${(.5 + .5 * out).toFixed(3)})`;
                     }
                     return t < 1;
                 };
+                // Moves on every display refresh; only the plane does, the map is
+                // left alone instead of repainting every tile 60–144 times a
+                // second for 50 seconds. It rests while the map is off screen or
+                // a single year is shown.
+                let next = 0, onScreen = true;
+                const tick = () => {
+                    next = 0;
+                    if (!overlay.isConnected) return;
+                    if (!draw()) finish();
+                    else if (onScreen && (seen > 0 || selectedYear === 'all')) next = requestAnimationFrame(tick);
+                };
+                const wake = () => { if (!next) { last = performance.now(); next = requestAnimationFrame(tick); } };
+                const watch = new IntersectionObserver(entries => {
+                    onScreen = entries[entries.length - 1].isIntersecting;
+                    if (onScreen) wake();
+                });
+                watch.observe(map.getContainer());
+                // When the map itself repaints (pan/zoom), stay locked to it.
+                const onRender = () => { if (!onScreen) return; if (!draw()) finish(); else wake(); };
+                map.on('render', onRender);
                 const finish = () => {
                     map.off('render', onRender);
+                    watch.disconnect();
                     overlay.remove();
                 };
-                // Redraw when the map itself repaints (pan/zoom), so the plane
-                // stays locked to it...
-                const onRender = () => { if (!draw()) finish(); };
-                map.on('render', onRender);
-                // ...and on every display refresh otherwise. Only the small
-                // overlay is redrawn here: the map is left alone, instead of
-                // repainting every tile 60–144 times a second for 50 seconds.
-                const tick = () => {
-                    if (!overlay.isConnected) return;
-                    if (draw()) requestAnimationFrame(tick); else finish();
-                };
-                requestAnimationFrame(tick);
+                wake();
             }
         }
 
