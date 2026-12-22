@@ -29,9 +29,10 @@ An interactive world map of the places I've been — photo markers, a flight-pat
   - **Christmas** (Dec 1–26): northern lights, a trimmed tree and a cabin in the snow, string lights, snow and icicles on the map's frame, and Santa's sleigh behind five galloping reindeer
   - **New Year** (Dec 27–Jan 7): a skyline of landmarks from the map, fireworks, and a golden dragon chasing a pearl
   - **Lunar New Year** (two days before, through the Lantern Festival): lanterns with the year's zodiac animal, plum blossom, gold clouds, and the dragon in jade
+  - There is a small surprise for anyone who clicks Santa or the dragon
   - Preview any time with `?holiday=christmas`, `?holiday=newyear` or `?holiday=lunar`; `?holiday=off` hides them, and adding `&still` shows the still version
 - 👀 **Visitor counter** — a small count in the footer, one per browser, kept by the free [Abacus](https://abacus.jasoncameron.dev) counting service. No cookies or third-party scripts; if the service is down the count simply doesn't appear
-- 🎞️ **Smooth on high-refresh screens** — the plane is drawn on its own overlay every display frame (60/120/144 Hz) without repainting the map underneath
+- 🎞️ **Smooth on high-refresh screens** — the plane is a small picture of its own, moved every display frame (60/120/144 Hz) without repainting the map underneath, and it rests while the map is out of view
 
 ### Updating from the browser — no code editing
 - ➕ **[add.html](https://fanyiyang.github.io/travel-map/add.html)** — drop in the photos and most of the form fills itself: location and trip date from the photo's EXIF data (with place-name search as fallback), country from the pin. Choose the cover, check the pin, publish. Photos are compressed in the browser first.
